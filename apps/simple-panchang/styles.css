@@ -1816,7 +1816,7 @@ body.dark-mode #gps-consent-note.is-error { color: #F2928F; }
 .vrat-more .vm-hide, .vrat-has-meta.open .vrat-more .vm-show { display: none; }
 .vrat-has-meta.open .vrat-more .vm-hide { display: inline; }
 
-/* Sun-Moon card: three tiles (चंद्रास्त removed): ☀️ for सूर्योदय / सूर्यास्त, today's Moon-phase emoji for चंद्रोदय (pchPaintMoon) */
+/* Sun-Moon card: three tiles — सूर्योदय, सूर्यास्त, चंद्र दर्शन (Moon-phase emoji, pchPaintMoonTile) */
 .pch-sunmoon-tiles { grid-template-columns: repeat(3, 1fr); }
 /* the Moon-phase emoji picture (Noto, bundled): the same size as the ☀️ emoji next to it (26px font → ~28px glyph) */
 .pch-moon-emoji { display: inline-block; width: 28px; height: 28px; vertical-align: top; margin-top: -1px; }
@@ -2662,3 +2662,124 @@ html.lite body.dark-mode .profile-modal-card,
 html.lite #pch-location-section:is(.is-popup, .sp-pop-closing) .pch-loc-sheet { background: linear-gradient(155deg, rgb(34, 34, 48), rgb(12, 12, 20)) !important; }
 html.lite .pch-live-dot, html.lite .pch-live-dot::after, html.lite .lm-live-dot::after,
 html.lite .eld-live-dot, html.lite .eld-now::after { animation: none !important; }
+
+/* ═══ चंद्र दर्शन ═══════════════════════════════════════════════════════════════════════════════════════════════
+   Home: sunrise / sunset icons as SVG, the Moon tile is a dark button that opens the चंद्र दर्शन page.
+   Page: always a night-sky look (light and dark mode alike); its own colour tokens are set on #page-moon so the
+   shared parts on it (date switcher, footer, page slide) follow. */
+.pch-sunmoon-icon--svg { width: 30px; height: 30px; font-size: 0; }
+.pch-sunmoon-icon--svg svg { display: block; width: 100%; height: 100%; }
+.pch-sunmoon-tile--moon { position: relative; display: block; width: 100%; font: inherit; color: #FFFFFF; cursor: pointer;
+  background: linear-gradient(160deg, #1D1C50, #36318C); border-color: transparent;
+  box-shadow: 0 1px 2px rgba(21,22,43,.08), 0 14px 26px -14px rgba(34,30,100,.55) !important; }
+.pch-sunmoon-tile--moon .pch-sunmoon-label { color: #D9D7FF; }
+.pch-sunmoon-tile--moon .pch-sunmoon-time { color: #FFFFFF; font-weight: 700; }
+.pch-sunmoon-tile--moon .pch-moon-emoji { filter: drop-shadow(0 0 7px rgba(230,226,255,.55)); }
+.pch-sunmoon-chev { position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; color: rgba(255,255,255,.7); }
+body.dark-mode .pch-sunmoon-tile--moon { background: linear-gradient(160deg, #26235F, #3F3C9A); }
+
+#page-moon { --bg: #12123A; --ink: #F4F3FC; --ink-soft: rgba(236,234,250,.74); --border: rgba(255,255,255,.12); --surface: rgba(255,255,255,.07);
+  --indigo: #C9C7FF; --indigo-pale: rgba(201,199,255,.12); color: var(--ink);
+  background: linear-gradient(180deg, #14143A 0%, #1B1A4A 34%, #14143A 70%, #0E0F1F 100%); min-height: 100vh; }
+#page-moon { position: relative; }
+/* header: no panel of its own — only the back button and the title, on the same night sky as the page */
+#page-moon .about-banner { position: relative; z-index: 1; background: transparent; box-shadow: none; border-radius: 0; }
+#page-moon .about-body { position: relative; padding: 0 16px 44px; }
+#page-moon .about-body { z-index: 1; }
+.mn-stars { position: absolute; top: 0; left: 0; width: 100%; height: 520px; z-index: 0; pointer-events: none; }
+#page-moon .mn-date-nav { margin: 18px 0 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 4px 6px; justify-content: space-between; }
+#page-moon .mn-date-nav .pch-mdate-navbtn { width: 40px; height: 40px; background: transparent; color: #FFFFFF; border: 0; }
+#page-moon .mn-date-nav .pch-mdate-navbtn:disabled { opacity: .35; }
+#page-moon .mn-date-mid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+#page-moon .mn-date-nav .chogh-date-label { background: none; color: #FFFFFF; padding: 0; font-size: 14px; font-weight: 600; }
+#page-moon .mn-date-place { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-soft); margin-top: 1px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#page-moon .about-footer { color: var(--ink-soft); }
+
+.mn-card { position: relative; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 18px; margin-top: 14px; }
+.mn-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.mn-two > .mn-card { margin-top: 0; }
+.mn-two--factors { margin-top: 26px; }
+.mn-h2 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 600; color: #FFFFFF; line-height: 1.3; }
+.mn-sub { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+.mn-fest { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 10px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4;
+  background: linear-gradient(90deg, rgba(211,166,80,.22), rgba(211,166,80,.08)); border: 1px solid rgba(211,166,80,.45); }
+.mn-fest svg { flex: 0 0 20px; }
+.mn-fest strong { color: #F7D99A; }
+.mn-fest span { color: rgba(244,243,252,.82); }
+.mn-hero { text-align: center; margin-top: 18px; }
+.mn-hero-halo { position: relative; width: 193px; height: 193px; margin: 0 auto; }
+.mn-hero-halo::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(220,216,255,.30) 0%, rgba(220,216,255,.08) 45%, rgba(220,216,255,0) 70%); }
+.mn-hero-moon { position: relative; display: block; width: 193px; height: 193px; margin: 0 auto; overflow: visible; }
+.mn-hero-moon .pch-moon-glow { display: none; }   /* the page uses the soft round halo of the mockup instead */
+.mn-hero-moon .pch-moon-shadow { fill: #08081A; fill-opacity: .82; stroke: #08081A; stroke-opacity: .82; }
+.mn-hero-cap { margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+.mn-empty { font-size: 14px; line-height: 1.6; color: var(--ink-soft); text-align: center; }
+
+.mn-time { padding: 16px 14px; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
+.mn-label { font-size: 12.5px; font-weight: 600; color: #C9C7FF; line-height: 1.4; }
+.mn-big { display: flex; align-items: baseline; gap: 4px; margin-top: 6px; font-family: 'Fraunces', serif; font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: #FFFFFF; }
+.mn-big span { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.mn-big--long { font-size: 33px; }
+.mn-big--sm { font-family: var(--serif); font-size: 20px; letter-spacing: 0; }
+.mn-note { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--ink-soft); }
+.mn-wait { display: block; margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+.mn-time-rows { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 8px; }
+.mn-k { font-size: 11.5px; color: var(--ink-soft); }
+.mn-v { font-size: 15px; font-weight: 600; margin-top: 2px; color: #FFFFFF; }
+.mn-kal { font-size: 11px; font-weight: 500; color: var(--ink-soft); }
+.mn-dir { padding: 14px 10px; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mn-compass { display: block; width: 134px; max-width: 100%; height: auto; }
+.mn-cp-e { fill: #F7D99A; font-family: 'Hind', sans-serif; font-size: 11px; font-weight: 700; }
+.mn-cp-t { fill: rgba(236,234,250,.85); font-family: 'Hind', sans-serif; font-size: 10px; }
+.mn-cp-t text:last-child { font-size: 11px; }
+.mn-dir-main { margin-top: 10px; font-size: 13px; font-weight: 700; line-height: 1.35; color: #FFFFFF; }
+.mn-dir-sub { margin-top: 6px; font-size: 11px; color: var(--ink-soft); }
+
+.mn-hz { display: block; width: 100%; height: auto; }
+.mn-hz-t { fill: rgba(236,234,250,.80); font-family: 'Hind', sans-serif; font-size: 10px; }
+.mn-hz-o, .mn-hz-v { fill: #E3E1FF; font-family: 'Hind', sans-serif; font-size: 11px; font-weight: 400; }
+.mn-hz-o.is-strong, .mn-hz-v.is-strong { fill: #FFFFFF; font-weight: 700; }   /* the next moment to wait for */
+.mn-hz-ax text { fill: rgba(236,234,250,.80); font-family: 'Hind', sans-serif; font-size: 10.5px; }
+.mn-hz-ax .mn-hz-az { fill: #E3E1FF; }
+.mn-hz-ax .mn-hz-e { fill: #F7D99A; font-weight: 700; }
+.mn-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.mn-stats--one { grid-template-columns: 1fr; }
+.mn-stats > div { background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.mn-stats b { display: block; font-size: 15px; font-weight: 700; color: #FFFFFF; }
+.mn-stats span { display: block; font-size: 10.5px; color: var(--ink-soft); }
+
+.mn-chance-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mn-chance-head .mn-h2 { flex: 0 1 auto; min-width: 0; }
+/* the remaining time takes the room left beside the heading: one line when it fits, else the time drops under its label */
+.mn-left { flex: 1 1 0; min-width: 96px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 4px;
+  text-align: right; margin-top: 3px; line-height: 1.35; font-size: 13px; color: rgba(236,234,250,.80); }
+.mn-left span, .mn-left strong { white-space: nowrap; }
+.mn-left strong { color: #7FD6A6; font-weight: 700; }
+.mn-chance-body { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.mn-chance-body--nog { margin-top: 8px; }
+.mn-gauge { flex: 0 0 116px; width: 116px; height: 116px; }
+.mn-g-n { fill: #FFFFFF; font-family: 'Fraunces', serif; font-size: 30px; font-weight: 700; }
+.mn-g-l { fill: rgba(236,234,250,.75); font-family: 'Hind', sans-serif; font-size: 11px; }
+.mn-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.5; color: rgba(244,243,252,.88); }
+
+.mn-factor { padding: 14px 12px; background: rgba(255,255,255,.07); border-radius: 18px; }
+.mn-factor-top { display: flex; align-items: center; justify-content: space-between; }
+.mn-badge { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
+.mn-factor-name { font-size: 14px; font-weight: 600; margin-top: 10px; color: #FFFFFF; }
+.mn-factor-sub { font-size: 12px; line-height: 1.45; color: rgba(236,234,250,.75); margin-top: 2px; }
+.mn-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin-top: 10px; overflow: hidden; }
+.mn-bar > div { height: 6px; border-radius: 3px; }
+
+.mn-strip-h { margin: 26px 0 12px; }
+.mn-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+.mn-strip::-webkit-scrollbar { display: none; }
+.mn-day { flex: 0 0 76px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; font: inherit; color: #FFFFFF;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); cursor: pointer; }
+.mn-day.is-sel { background: rgba(201,199,255,.18); border-color: rgba(201,199,255,.5); }
+.mn-day-d { font-size: 11.5px; color: rgba(236,234,250,.75); white-space: nowrap; }
+.mn-day.is-sel .mn-day-d { color: #FFFFFF; font-weight: 600; }
+.mn-day-moon { width: 26px; height: 26px; margin: 4px 0; }
+.mn-day-t { font-size: 13px; font-weight: 700; }
+.mn-day-a { font-size: 10.5px; color: rgba(236,234,250,.72); }
+html.lite .mn-hero-halo::before { display: none; }
