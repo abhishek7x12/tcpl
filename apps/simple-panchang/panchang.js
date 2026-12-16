@@ -7,6 +7,7 @@
      • Rahu Kaal / Yamagandam / Gulika, Abhijit, Brahma Muhurt, Bhadra · Choghadiya
      • Busy overlay                     pchBusy (drawn only when work takes > 250 ms)
      • Hora
+     • चंद्र दर्शन                      seen-from-here moonrise (hills + haze margin), weather / air quality, the Moon page
      • LOCATION STATE · GPS · start-up  pchBootLocation, GPS permission / consent / retry
      • LOCATION · DATE · TIME PICKER    the "Change" popup, manual place search
      • Sun times                        pchFetchSunTimes (one request for 3 days, saved on the phone)
@@ -211,6 +212,27 @@
     const waxing = norm360(moonLongitude(jd) - sunLongitude(jd)) < 180;
     return { k: k, chi: chi, q: q, waxing: waxing };
   }
+  /* One look for every Moon picture with a shadow (चंद्र दर्शन page, its 7-day strip, Chandra hora): the illuminated
+     fraction k and the shadow (lower half-disc + terminator half-ellipse, bright limb "up") turned so the lit side faces
+     right while the Moon waxes and left while it wanes (mirrored south of the equator), like a calendar: the pictures are
+     NOT tilted to the sky. The page shows the Moon at the time it is seen from here that day; Chandra hora shows it now. */
+  function pchMoonLookAt(jd) {
+    const g = pchMoonPhaseGeom(jd, PCH.lat, PCH.lon), k = g.k, t = Math.abs(1 - 2 * k).toFixed(4);
+    const d = k > 0.995 ? '' : k < 0.005 ? 'M-1 0A1 1 0 1 0 1 0A1 1 0 1 0 -1 0Z' : 'M-1 0A1 1 0 0 0 1 0A1 ' + t + ' 0 0 ' + (k < 0.5 ? 0 : 1) + ' -1 0Z';
+    const rot = (g.waxing ? 90 : -90) * (PCH.lat !== null && PCH.lat < 0 ? -1 : 1);
+    return { k: k, waxing: g.waxing, d: d, turn: '', shadowTurn: 'rotate(' + rot + ')', glowRot: rot };
+  }
+  function pchMoonAria(look) { return 'चंद्रमा ' + Math.round(look.k * 100) + '% प्रकाशित, ' + (look.waxing ? 'बढ़ता' : 'घटता') + ' चाँद'; }
+  // The Moon photo (images/moon.webp, north up) with that look; idp keeps its clip / blur ids unique on the page.
+  function pchMoonPhotoSVG(look, cls, idp) {
+    return '<svg class="' + cls + '" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-1.15 -1.15 2.3 2.3" role="img" aria-label="' + pchMoonAria(look) + '" focusable="false">'
+      + '<defs><clipPath id="' + idp + 'clip"><circle r="1"/></clipPath>' + pchMoonGlowDefs(idp + 'glow-') + '</defs>'
+      + PCH_MOON_GLOW.map(function (o) { return '<path class="pch-moon-glow pch-moon-glow--' + o.v + '" filter="url(#' + idp + 'glow-' + o.v + ')" d="' + pchMoonGlowD(look.k, look.glowRot, o.r) + '"/>'; }).join('')
+      + '<g clip-path="url(#' + idp + 'clip)"' + (look.turn ? ' transform="' + look.turn + '"' : '') + '>'
+      + '<image href="' + PCH_MOON_IMG + '" xlink:href="' + PCH_MOON_IMG + '" x="-1" y="-1" width="2" height="2" preserveAspectRatio="none"/>'
+      + '<path class="pch-moon-shadow" d="' + look.d + '" transform="' + look.shadowTurn + '"/></g>'
+      + '<circle class="pch-moon-rim" r="0.99"/></svg>';
+  }
   // चंद्रोदय tile: the Moon-phase emoji of the current phase, from the Sun–Moon elongation in 8 steps of 45° (🌑🌒🌓🌔🌕🌖🌗🌘).
   // Drawn from the app's own copy of the Noto Emoji pictures (Google, Apache License 2.0) instead of the device's emoji
   // font, so every phone and computer shows the same Moon (Windows, for one, draws the dark part purple).
@@ -225,27 +247,26 @@
     "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><path fill=\"#22404c\" d=\"M64 4S27.99 17.04 27.99 64S64 124 64 124c33.14 0 60-26.86 60-60S97.14 4 64 4\"/><path fill=\"#fce5ac\" d=\"M30.53 64C30.53 17.04 64 4 64 4C30.86 4 4 30.86 4 64s26.86 60 60 60c0 0-33.47-13.04-33.47-60\"/><path fill=\"#1b2e35\" d=\"M56.53 11.19c3.99-.2 7.41-.92 7.48-2.28c.06-1-1.9-2.08-4.68-2.48c-1.86 1.12-4.13 2.68-6.59 4.73c1.12.09 2.41.1 3.79.03\"/><path fill=\"#f1c688\" d=\"M56.13 6.29c-4.36.23-7.48 2.05-7.19 3.37c.19.87 1.68 1.34 3.8 1.5c2.46-2.06 4.74-3.61 6.59-4.73c-.98-.14-2.06-.2-3.2-.14\"/><path fill=\"#1b2e35\" d=\"M119.37 59.47c-.01-.4.01-.8.08-1.21c1.22-7.23 1.8-14-6.32-18.14c-.89-.46-1.87-.83-2.55-1.57c-1.25-1.35-1.14-3.41-1.46-5.22c-.97-5.54-7.24-9.51-12.66-8.01c-1.78.49-3.64 1.47-5.35.8c-1.38-.54-2.16-1.97-2.94-3.23c-2.21-3.58-5.6-6.76-9.77-7.34c-4.17-.59-8.91 2.3-9.17 6.5c-.11 1.83.2 3.99 1.6 5.18c5.88 5.01 9.52 1.32 12.25 3.91c3.17 3.01-3.41 3.82-2.32 11.47c.55 3.82 4.34 7.4 8.19 7.08c1.71-.15 4.31-.24 5.26 1.19c.75 1.12.56 2.19.56 4.03c0 4.54.5 8.11 4.92 9.14c.57.13 1.19.2 1.72-.03c1.17-.51 1.16-2.08 1.08-3.36c-.35-5.62-4.31-6.76-5.03-9.85c-.91-3.94 4.47-9.27 8.87-7.78c3.5 1.19.65 5.25 3.21 9.94c1.69 3.11 5.01 4.54 6.24 7.08s.09 4.3.69 5.91c.93 2.52 2.41 2.56 3.24 1.67c.91-.97.61-2.96.39-4.12c-.24-1.35-.69-2.67-.73-4.04\"/><path fill=\"#f1c688\" d=\"M26.26 102.61c-1.02-.95-1.91-.73-2.01-.57c-1.15 1.68 1.47 6.44 6.28 7.28c1 .17 2.17-.75.97-1.83c-1.21-1.09-4.22-3.93-5.24-4.88m15.78 11.81c-.48 1.98 3.66 5.49 8.46 4.57c1-.19 1.76-1.47.25-2.06s-5.33-2.17-6.63-2.7s-2.04 0-2.08.19\"/><path fill=\"#1b2e35\" d=\"M49.23 112.75c.28-.71-.33-1.45-.93-1.91c-.5-.39-1.87-1.25-3.51-2.13c1.33 1.66 2.68 3.17 4.02 4.52c.18-.12.34-.26.42-.48\"/><path fill=\"#f1c688\" d=\"M36.36 106.86c-.52 1.99 3.15 4.36 4.55 5.13c1.99 1.09 4.27 1.67 6.55 1.6c.46-.01.98-.11 1.35-.36a59 59 0 0 1-4.02-4.52c-3.39-1.83-7.93-3.76-8.43-1.85\"/><path fill=\"#1b2e35\" d=\"M97.71 106c-.22-.13-.6-1.22.58-2.57s4.68-5.33 6.01-6.92s2.66-.18 2.52 1.09c-.7 6.11-6.79 9.73-9.11 8.4m11.3-11.81c-.2-.04-.77-.78-.21-2.12s2.23-5.29 2.85-6.84c.62-1.56 2-.82 2.21.2c1.02 4.86-2.73 9.19-4.85 8.76m-22.5-80.87c-.04.2-.79.79-2.12.27s-5.25-2.1-6.8-2.68s-.79-1.98.22-2.22c4.88-1.15 9.16 2.49 8.7 4.63M31.75 78.73c.45-.32.91-.61 1.42-.81c2.34-.87 2.4.63 2.63 2.38c1.08 8.06 4.43 10.14 6.78 11.05c4.89 1.89 10.9.09 14.08-4.08s3.53-10.4.66-14.79c-4.38-6.7-13.03-7.07-14.78-10.82c-1.97-4.22 3.48-4.81 5.86-8.47c2.12-3.25 2.56-7.72.54-11.08c-1-1.66-2.66-3.32-2.24-5.21c.47-2.11 6.48-5.42 10.95-9.26c3.17-2.72 10.62-10.03-1.19-12.19c-4-.73-6.91-.14-9.16.88C38.92 25.47 30.53 40.48 30.53 64c0 5.35.45 10.23 1.22 14.73m5.62-30.15c.8 0 2.73-.26 3.41.18c.91.59.94 1.84.72 3.04c-.14.79-.39 1.55-.57 2.07c-.49 1.45-1.2 2.97-2.57 3.64c-.6.3-1.27.4-1.93.51c-1.37.21-3.08.28-3.79-.91c-.26-.43-.32-.95-.37-1.45c-.23-2.16-.34-4.67 1.25-6.14c1.16-1.06 2.43-.93 3.85-.94\"/><path fill=\"#f1c688\" d=\"M33.16 22.12c-4.94 3.01-3.07 5.19-3.52 7.74c-.46 2.55-3.19 3.64-5.19 3.83c-2.37.23-2.56-1.21-1.42-2.94c.63-.95 1.3-1.54 1.62-2.66c.37-1.3.17-2.7.89-3.9c1.13-1.88 3.77-2.14 5.4-3.6c1.18-1.06 1.75-2.69 3.01-3.66s2.9-1.32 4.47-1.6c3.2-.57 5.9-3.09 4.45-3.17c-1.46-.08-3.89-.55-5.93.95c-2.27 1.66-5.32 2.18-7.73 3.55c-2.7 1.55-4.12 4.92-4.94 5.83s-3.46 1-5.28 2.88c-3.8 3.9-10.14 18.03-10.14 23.32c0 4.93 2.19 9.75 7.08 11.09c.74.2 1.53.43 2.01 1.03c1.1 1.37-1.65 5.49-2.07 7.15c-1.07 4.3.1 7.61 2 9.98c4.11 5.11 8.21 4.42 12.33 1.89c.54-.33 1.03-.73 1.55-1.09c-.77-4.5-1.22-9.38-1.22-14.73c0-23.52 8.4-38.53 16.78-47.66c-3.11 1.4-4.96 3.6-6.65 4.32c-2.32.98-3.92-.73-7.5 1.45m-7.15 26.74c-.34.65-.85 1.3-1.58 1.41c-.69.1-1.35-.34-1.78-.89c-.68-.89-.88-2.14-.45-3.17c.51-1.24 2.25-2.23 3.6-1.65c.73.31.95 1.05.91 1.86c-.05.89-.4 1.86-.7 2.44\"/></svg>"
   ];
   function pchMoonPhaseIndex(jd) { return Math.round(norm360(moonLongitude(jd) - sunLongitude(jd)) / 45) % 8; }
+  // Home tile (चंद्र दर्शन): the emoji of the phase at the moment the Moon is seen from here (pchMoonAfterCalc passes it).
+  function pchPaintMoonTile(jd) {
+    const em = document.getElementById('pch-moon-emoji');
+    if (!em || PCH.lat === null || !jd) return;
+    const pi = pchMoonPhaseIndex(jd), L = pchMoonLookAt(jd);
+    if (em.getAttribute('data-phase') !== String(pi)) { em.innerHTML = PCH_MOON_PHASE_SVG[pi]; em.setAttribute('data-phase', String(pi)); }
+    em.setAttribute('aria-label', pchMoonAria(L));
+  }
+  // Chandra hora: the Moon right now (the copies on the Hora page read PCH_MOON_LOOK).
   function pchPaintMoon(jd, lat, lon) {
     if (lat === null || lon === null) return;
-    const g = pchMoonPhaseGeom(jd, lat, lon), k = g.k, t = Math.abs(1 - 2 * k).toFixed(4);
-    // the tile shows the phase as an emoji
-    const em = document.getElementById('pch-moon-emoji');
-    if (em) {
-      const pi = pchMoonPhaseIndex(jd);
-      if (em.getAttribute('data-phase') !== String(pi)) { em.innerHTML = PCH_MOON_PHASE_SVG[pi]; em.setAttribute('data-phase', String(pi)); }
-      em.setAttribute('aria-label', 'चंद्रमा ' + Math.round(k * 100) + '% प्रकाशित, ' + (g.waxing ? 'शुक्ल' : 'कृष्ण') + ' पक्ष');
-    }
-    // the real Moon picture stays in the running Chandra hora: dark part with the bright limb "up" (lower half-disc +
-    // terminator half-ellipse; crescent: bulges up, gibbous: down), turned like the sky, with the glow behind the lit side
-    const d = k > 0.995 ? '' : k < 0.005 ? 'M-1 0A1 1 0 1 0 1 0A1 1 0 1 0 -1 0Z' : 'M-1 0A1 1 0 0 0 1 0A1 ' + t + ' 0 0 ' + (k < 0.5 ? 0 : 1) + ' -1 0Z';
-    PCH_MOON_LOOK.glow = { k: k, rot: g.q - g.chi };
-    PCH_MOON_LOOK.turn = 'rotate(' + g.q.toFixed(1) + ')'; PCH_MOON_LOOK.d = d; PCH_MOON_LOOK.shadowTurn = 'rotate(' + (-g.chi).toFixed(1) + ')';
+    const L = pchMoonLookAt(jd), k = L.k;
+    PCH_MOON_LOOK.glow = { k: k, rot: L.glowRot };
+    PCH_MOON_LOOK.turn = L.turn; PCH_MOON_LOOK.d = L.d; PCH_MOON_LOOK.shadowTurn = L.shadowTurn;
     document.querySelectorAll('svg.pch-moon-copy').forEach(function (c) {
       const t = c.querySelector('.pch-moon-copy-turn'), s2 = c.querySelector('.pch-moon-shadow');
       if (t) t.setAttribute('transform', PCH_MOON_LOOK.turn);
       if (s2) { s2.setAttribute('d', PCH_MOON_LOOK.d); s2.setAttribute('transform', PCH_MOON_LOOK.shadowTurn); }
       c.querySelectorAll('.pch-moon-glow').forEach(function (p) {
-        p.setAttribute('d', pchMoonGlowD(k, g.q - g.chi, +p.getAttribute('data-r')));
+        p.setAttribute('d', pchMoonGlowD(k, L.glowRot, +p.getAttribute('data-r')));
       });
     });
   }
@@ -1405,6 +1426,612 @@
     pchDayPrefetch(pchChoghView.ymd || pchChoghBaseYmd, 'page-choghadiya');   // the page was drawn while hidden: get its neighbour days ready now
     pchScrollToLive('page-choghadiya', function (page) { return page.querySelector('.pch-chogh-row.is-live'); });
   };
+
+  /* ══ चंद्र दर्शन — when the Moon is actually seen from this place ══════════════════════════════════════════════
+     Official moonrise (findMoonRiseSet) is the moment the Moon's top edge touches a flat, sea-level horizon. Here the
+     real horizon is used instead: the hills along the moonrise direction (Open-Meteo Elevation API, Copernicus GLO-90
+     terrain, one batch of up to 100 points per call, saved on the phone for 30 days) plus a small margin for the haze
+     just above the horizon. From the official moonrise the Moon is followed minute by minute, at its own azimuth at
+     every minute (it drifts south while it climbs, north in the southern hemisphere), until its top edge clears the
+     hills + margin: that is the "दिखने का लगभग समय". No hill data (offline, timeout): only the official time is shown.
+     Weather (clouds, rain, visibility) and air quality (AQI, PM2.5, haze) for the hour around moonrise come from the
+     Open-Meteo Forecast and Air-Quality APIs, saved for 90 minutes, and feed the "दिखने की संभावना" estimate.
+     To retune: MOON_VIS.MARGIN (degrees above the hills), the distances in MOON_VIS.DIST_KM, the weights in
+     pchMoonScore(). ── */
+  const MOON_VIS = {
+    MARGIN: 0.25,            // degrees the Moon's top edge must rise above the hills / horizon to count as seen
+    HP: 0.9507, SD: 0.259,   // mean horizontal parallax and semi-diameter of the Moon (degrees); same values as H0 above
+    EYE: 1.7,                // eye height above the ground (m)
+    K: 0.13,                 // terrestrial refraction coefficient (softens the Earth-curvature drop of far hills)
+    MAX_MIN: 120,            // follow the Moon this long after the official moonrise
+    DIST_KM: [0.5, 1, 2, 3, 5, 7, 10, 14, 19, 25, 30],
+    TERRAIN_MS: 30 * 86400000, WX_MS: 90 * 60000, FAIL_MS: 10 * 60000, TIMEOUT: 3000
+  };
+  // Moon position: geocentric altitude, topocentric altitude (parallax removed) and azimuth (from north, clockwise).
+  function moonAltAz(jd, lat, lon) {
+    const eq = moonEquatorial(jd);
+    const H = norm360(gmst(jd) + lon - eq.ra) * D2R, d = eq.dec * D2R, p = lat * D2R;
+    const geo = Math.asin(Math.sin(p) * Math.sin(d) + Math.cos(p) * Math.cos(d) * Math.cos(H)) * R2D;
+    const az = norm360(Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(p) - Math.tan(d) * Math.cos(p)) * R2D + 180);
+    return { geo: geo, topo: geo - MOON_VIS.HP * Math.cos(geo * D2R), az: az };
+  }
+  // Atmospheric refraction (degrees) at apparent altitude h (Bennett / Meeus 16.4); 34.5′ at the horizon.
+  function moonRefr(h) { const x = Math.max(h, -1); return 1 / Math.tan((x + 7.31 / (x + 4.4)) * D2R) / 60; }
+  // Apparent altitude of the Moon's top edge.
+  function moonTopEdge(a) { const t = a.topo + MOON_VIS.SD; return t + moonRefr(t); }
+  // 8 Hindi directions for an azimuth.
+  const MOON_DIR_HI = ['उत्तर', 'उत्तर-पूर्व', 'पूर्व', 'दक्षिण-पूर्व', 'दक्षिण', 'दक्षिण-पश्चिम', 'पश्चिम', 'उत्तर-पश्चिम'];
+  function moonDirectionHi(az) { return MOON_DIR_HI[Math.floor(norm360(az + 22.5) / 45) % 8]; }
+  // "पूर्व से 6° उत्तर की ओर" (moonrise is always on the eastern side)
+  function moonFromEastHi(az) {
+    const d = Math.round(az - 90);
+    if (d === 0) return 'ठीक पूर्व में';
+    return 'पूर्व से ' + Math.abs(d) + '° ' + (d < 0 ? 'उत्तर' : 'दक्षिण') + ' की ओर';
+  }
+  function geoDest(lat, lon, azDeg, km) {
+    const dd = km / 6371, b = azDeg * D2R, p1 = lat * D2R, l1 = lon * D2R;
+    const p2 = Math.asin(Math.sin(p1) * Math.cos(dd) + Math.cos(p1) * Math.sin(dd) * Math.cos(b));
+    const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(dd) * Math.cos(p1), Math.cos(dd) - Math.sin(p1) * Math.sin(p2));
+    return [p2 * R2D, ((l2 * R2D + 540) % 360) - 180];
+  }
+
+  /* Horizon profile, saved per place (lat/lon to 3 decimals ≈ 100 m) in 1° azimuth slices:
+     { u: last use, h0: ground height (m), b: { "84": [angle °, distance km, height above you m, saved at] } } */
+  const HZ_LS = 'pch_horizon_v1', HZ_MAX_PLACES = 30;
+  let _hzMem = null;
+  const _hzFailAt = new Map(), _hzInflight = new Map();
+  function hzKey(lat, lon) { return lat.toFixed(3) + ',' + lon.toFixed(3); }
+  function hzAll() {
+    if (_hzMem) return _hzMem;
+    try { _hzMem = JSON.parse(localStorage.getItem(HZ_LS) || '{}') || {}; } catch (e) { _hzMem = {}; }
+    return _hzMem;
+  }
+  function hzSave() {
+    const all = hzAll(), keys = Object.keys(all);
+    if (keys.length > HZ_MAX_PLACES) keys.sort(function (a, b) { return (all[a].u || 0) - (all[b].u || 0); }).slice(0, keys.length - HZ_MAX_PLACES).forEach(function (k) { delete all[k]; });
+    try { localStorage.setItem(HZ_LS, JSON.stringify(all)); } catch (e) { /* storage full / blocked: the memory copy still works */ }
+  }
+  function hzPlace(lat, lon) {
+    const all = hzAll(), k = hzKey(lat, lon), now = Date.now();
+    let pl = all[k];
+    if (!pl || typeof pl !== 'object' || !pl.b) pl = all[k] = { u: now, h0: null, b: {} };
+    Object.keys(pl.b).forEach(function (az) { const e = pl.b[az]; if (!Array.isArray(e) || now - e[3] > MOON_VIS.TERRAIN_MS) delete pl.b[az]; });
+    pl.u = now;
+    return pl;
+  }
+  function hzBin(az) { return ((Math.round(az) % 360) + 360) % 360; }
+  // Hill angle at any azimuth: straight line between the two nearest 1° slices; null when a slice is missing.
+  function hzThetaAt(pl, az) {
+    const a0 = Math.floor(az), f = az - a0, e0 = pl.b[hzBin(a0)], e1 = pl.b[hzBin(a0 + 1)];
+    if (!e0 || !e1) return null;
+    return e0[0] + (e1[0] - e0[0]) * f;
+  }
+  // Fetches the missing slices (9 slices × 11 distances + your own spot = 100 points per call; calls run in parallel).
+  async function hzEnsure(lat, lon, bins) {
+    const pl = hzPlace(lat, lon), key = hzKey(lat, lon);
+    const need = bins.map(hzBin).filter(function (b, i, a) { return a.indexOf(b) === i && !pl.b[b]; });
+    if (!need.length) return pl;
+    const failed = _hzFailAt.get(key);
+    if (failed && Date.now() - failed < MOON_VIS.FAIL_MS) throw new Error('terrain: recent failure');
+    const chunks = [];
+    for (let i = 0; i < need.length; i += 9) chunks.push(need.slice(i, i + 9));
+    await Promise.all(chunks.map(function (ch) {
+      const ik = key + ':' + ch.join('.');
+      if (_hzInflight.has(ik)) return _hzInflight.get(ik);
+      const lats = [lat.toFixed(5)], lons = [lon.toFixed(5)];
+      ch.forEach(function (az) { MOON_VIS.DIST_KM.forEach(function (km) { const p = geoDest(lat, lon, az, km); lats.push(p[0].toFixed(5)); lons.push(p[1].toFixed(5)); }); });
+      const pr = pchFetchJson('https://api.open-meteo.com/v1/elevation?latitude=' + lats.join(',') + '&longitude=' + lons.join(','), MOON_VIS.TIMEOUT).then(function (data) {
+        const el = data && data.elevation;
+        if (!Array.isArray(el) || el.length !== lats.length || typeof el[0] !== 'number') throw new Error('terrain: bad answer');
+        if (pl.h0 === null) pl.h0 = el[0];
+        const h0 = el[0] + MOON_VIS.EYE, now = Date.now();
+        ch.forEach(function (az, j) {
+          let best = [0, 0, 0];
+          MOON_VIS.DIST_KM.forEach(function (km, i) {
+            const h = el[1 + j * MOON_VIS.DIST_KM.length + i];
+            if (typeof h !== 'number') return;
+            const dm = km * 1000, drop = dm * dm / (2 * 6371000) * (1 - MOON_VIS.K);
+            const ang = Math.atan((h - h0 - drop) / dm) * R2D;
+            if (ang > best[0]) best = [ang, km, h - el[0]];
+          });
+          pl.b[az] = [+best[0].toFixed(3), best[1], Math.round(best[2]), now];
+        });
+      });
+      _hzInflight.set(ik, pr);
+      pr.then(function () { _hzInflight.delete(ik); }, function () { _hzInflight.delete(ik); });
+      return pr;
+    })).catch(function (e) { _hzFailAt.set(key, Date.now()); hzSave(); throw e; });
+    _hzFailAt.delete(key);
+    hzSave();
+    return pl;
+  }
+  // Slices a moonrise needs: from a little north of the rise point to past where the Moon is 12° up (or 2 h later).
+  function moonBinsFor(riseJD, lat, lon) {
+    const a0 = moonAltAz(riseJD, lat, lon).az;
+    let a1 = a0;
+    for (let m = 5; m <= MOON_VIS.MAX_MIN; m += 5) { const a = moonAltAz(riseJD + m / 1440, lat, lon); a1 = a.az; if (a.geo > 12) break; }
+    const lo = Math.floor(Math.min(a0, a1)) - 12, hi = Math.ceil(Math.max(a0, a1)) + 4, out = [];   // 12° north: room for the east line in the picture
+    for (let b = lo; b <= hi && out.length < 27; b++) out.push(b);
+    return out;
+  }
+  // The first moment after the official moonrise when the Moon's top edge is MARGIN above the hills at its own azimuth.
+  function moonVisibleJD(riseJD, lat, lon, pl) {
+    const T = function (a) { const th = hzThetaAt(pl, a.az); return th === null ? null : Math.max(0, th) + MOON_VIS.MARGIN; };
+    const ok = function (jd) { const a = moonAltAz(jd, lat, lon), t = T(a); return t === null ? null : moonTopEdge(a) >= t; };
+    let prev = riseJD;
+    for (let m = 0; m <= MOON_VIS.MAX_MIN; m++) {
+      const jd = riseJD + m / 1440, r = ok(jd);
+      if (r === null) return { missing: true };
+      if (r) {
+        let lo = m === 0 ? jd : prev, hi = jd;
+        for (let i = 0; i < 7 && m > 0; i++) { const mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
+        return { jd: hi, cleared: true };
+      }
+      prev = jd;
+    }
+    return { jd: null, cleared: false };
+  }
+  // Everything the tile and the page need about one moonrise (async: may fetch hill data).
+  async function moonVisibility(riseJD, lat, lon) {
+    if (!riseJD) return null;
+    const pl = await hzEnsure(lat, lon, moonBinsFor(riseJD, lat, lon));
+    const v = moonVisibleJD(riseJD, lat, lon, pl);
+    if (v.missing) throw new Error('terrain: slice missing');
+    const aRise = moonAltAz(riseJD, lat, lon), aVis = v.jd ? moonAltAz(v.jd, lat, lon) : null;
+    const binVis = pl.b[hzBin(aVis ? aVis.az : aRise.az)] || [0, 0, 0];
+    return { riseJD: riseJD, visJD: v.jd, cleared: v.cleared, delayMin: v.jd ? (v.jd - riseJD) * 1440 : null,
+      azRise: aRise.az, azVis: aVis ? aVis.az : null, hill: { ang: binVis[0], km: binVis[1], dh: binVis[2] }, pl: pl };
+  }
+
+  /* Weather + air quality for the hours around moonrise (UTC hours; values at a moment are interpolated). */
+  const MWX_LS = 'pch_moon_wx_v1';
+  let _mwxMem = null;
+  const _mwxFailAt = new Map();
+  function mwxAll() {
+    if (_mwxMem) return _mwxMem;
+    try { _mwxMem = JSON.parse(localStorage.getItem(MWX_LS) || '{}') || {}; } catch (e) { _mwxMem = {}; }
+    return _mwxMem;
+  }
+  function mwxSave() {
+    const all = mwxAll(), now = Date.now();
+    Object.keys(all).forEach(function (k) { if (!all[k] || now - all[k].t > MOON_VIS.WX_MS) delete all[k]; });
+    try { localStorage.setItem(MWX_LS, JSON.stringify(all)); } catch (e) { /* ignore */ }
+  }
+  function mwxSettle(p) { return p.then(function (v) { return v; }, function () { return null; }); }
+  async function moonWeather(lat, lon, fromMs, toMs) {
+    const h0 = Math.floor(fromMs / 3600000) * 3600000, h1 = Math.ceil(toMs / 3600000) * 3600000;
+    const key = hzKey(lat, lon) + '@' + h0 + '-' + h1, all = mwxAll(), hit = all[key];
+    if (hit && Date.now() - hit.t < MOON_VIS.WX_MS) return hit;
+    const f = _mwxFailAt.get(key);
+    if (f && Date.now() - f < MOON_VIS.FAIL_MS) return null;
+    const iso = function (ms) { return new Date(ms).toISOString().slice(0, 13) + ':00'; };
+    const q = '?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&timezone=GMT&start_hour=' + iso(h0) + '&end_hour=' + iso(h1);
+    const res = await Promise.all([
+      mwxSettle(pchFetchJson('https://api.open-meteo.com/v1/forecast' + q + '&hourly=cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,precipitation,weather_code,visibility', MOON_VIS.TIMEOUT)),
+      mwxSettle(pchFetchJson('https://air-quality-api.open-meteo.com/v1/air-quality' + q + '&hourly=pm2_5,pm10,us_aqi,aerosol_optical_depth,dust', MOON_VIS.TIMEOUT))
+    ]);
+    const pick = function (d) { return d && d.hourly && Array.isArray(d.hourly.time) && d.hourly.time.length ? d.hourly : null; };
+    const out = { t: Date.now(), wx: pick(res[0]), aq: pick(res[1]) };
+    if (!out.wx && !out.aq) { _mwxFailAt.set(key, Date.now()); return null; }
+    all[key] = out; mwxSave();
+    return out;
+  }
+  function mwxAt(h, name, ms) {
+    if (!h || !h[name]) return null;
+    const ts = h.time.map(function (t) { return Date.parse(t + 'Z'); }), v = h[name];
+    let best = null;
+    for (let i = 0; i < ts.length; i++) {
+      if (v[i] === null || v[i] === undefined) continue;
+      if (ts[i] <= ms && (i === ts.length - 1 || ts[i + 1] > ms)) {
+        const j = i + 1 < ts.length && v[i + 1] !== null && v[i + 1] !== undefined ? i + 1 : i;
+        return j === i ? v[i] : v[i] + (v[j] - v[i]) * (ms - ts[i]) / (ts[j] - ts[i]);
+      }
+      if (best === null || Math.abs(ts[i] - ms) < Math.abs(ts[best] - ms)) best = i;
+    }
+    return best === null ? null : v[best];
+  }
+  function mwxMax(h, name, a, b) {
+    if (!h || !h[name]) return null;
+    let m = null;
+    h.time.forEach(function (t, i) { const ms = Date.parse(t + 'Z'); if (ms >= a - 3600000 && ms <= b && h[name][i] !== null && h[name][i] !== undefined) m = m === null ? h[name][i] : Math.max(m, h[name][i]); });
+    return m;
+  }
+  // Clouds that hide the Moon: low and mid layers count fully, thin high cloud a little.
+  function mwxCloud(c) { return c.low === null ? null : Math.min(100, Math.max(c.low, (c.mid || 0) * 0.85) + (c.high || 0) * 0.2); }
+
+  /* The estimate: 100 minus penalties for cloud, rain, poor visibility, haze, a thin Moon and daylight. */
+  function pchMoonScore(f) {
+    if (f.cleared === false) return 3;
+    let s = 100;
+    if (f.cloud !== null) s -= f.cloud * 0.75;
+    if (f.rainP !== null) s -= f.rainP * 0.3;
+    if (f.rainMm !== null && f.rainMm > 0.2) s -= 10;
+    if (f.thunder) s -= 20;
+    if (f.vis !== null) s -= f.vis < 2000 ? 25 : f.vis < 5000 ? 12 : f.vis < 10000 ? 5 : 0;
+    if (f.aod !== null) s -= f.aod > 1 ? 15 : f.aod > 0.6 ? 10 : f.aod > 0.3 ? 5 : 0;
+    else if (f.pm25 !== null) s -= f.pm25 > 150 ? 15 : f.pm25 > 90 ? 10 : f.pm25 > 55 ? 5 : 0;
+    if (f.k < 0.08) s -= 30; else if (f.k < 0.2) s -= 12;
+    if (f.day === 'day') s -= 30; else if (f.day === 'twilight') s -= 8;
+    return Math.max(2, Math.min(98, Math.round(s)));
+  }
+  function pchMoonLevel(score) { return score >= 60 ? { name: 'अच्छी', color: '#7FD6A6' } : score >= 30 ? { name: 'मध्यम', color: '#F0C878' } : { name: 'कम', color: '#F2928F' }; }
+
+  /* ── चंद्र दर्शन page ── */
+  const pchMoonView = { ymd: null, gen: 0 };
+  function pchMoonTodayYmd() { return ymdAtOffset(PCH.customDateTime ? new Date(PCH.customDateTime) : new Date(), PCH.tzOffsetMin || 330); }
+  function pchMoonDayJD(ymd) {
+    const p = ymd.split('-').map(Number), tz = PCH.tzOffsetMin || 330;
+    return julianDay(new Date(Date.UTC(p[0], p[1] - 1, p[2]) - tz * 60000));
+  }
+  // The moonrise inside that local day (null when the Moon does not rise that day).
+  function pchMoonRiseOn(ymd) {
+    const jd0 = pchMoonDayJD(ymd), rs = findMoonRiseSet(jd0, PCH.lat, PCH.lon);
+    return rs.riseJD && rs.riseJD < jd0 + 1 ? rs.riseJD : null;
+  }
+  function pchMoonDateText(ymd, withWeekday) {
+    const p = ymd.split('-').map(Number);
+    return p[2] + ' ' + MONTH_NAMES_HI[p[1] - 1] + (withWeekday ? ', ' + WEEKDAY_NAMES[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()] : '');
+  }
+  // Time with "कल" when it falls on the next local day.
+  function pchMoonTimeOn(jd, ymd, tz) {
+    if (!jd) return '—';
+    const d = toDate(jd), next = ymdAtOffset(d, tz) !== ymd;
+    return fmtTime(d, tz) + (next ? ' <span class="mn-kal">कल</span>' : '');
+  }
+  // Big Moon photo and the 7-day pictures: the same look as the home tile, for that day's moment.
+  function pchMoonHeroSVG(jd) { return pchMoonPhotoSVG(pchMoonLookAt(jd), 'mn-hero-moon', 'mn-hero-'); }
+  function pchMoonMiniSVG(jd, i) {
+    const L = pchMoonLookAt(jd);
+    return '<svg class="mn-day-moon" viewBox="-1.05 -1.05 2.1 2.1" role="img" aria-label="' + pchMoonAria(L) + '"><g>'
+      + '<circle r="1" fill="#E9E6FF"/>' + (L.d ? '<path d="' + L.d + '" transform="' + L.shadowTurn + '" fill="#2A2860"/>' : '') + '</g></svg>';
+  }
+  // Compass with east at the top and north on the left, the arrow at the moonrise azimuth.
+  function pchMoonCompassSVG(az) {
+    return '<svg class="mn-compass" viewBox="-7 -6 134 130" role="img" aria-label="चाँद ' + moonFromEastHi(az) + ' उगेगा (' + moonDirectionHi(az) + ')">'
+      + '<circle cx="60" cy="60" r="38" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)" stroke-width="1.4"/>'
+      + '<g stroke="rgba(255,255,255,.35)" stroke-width="1.4"><line x1="60" y1="22" x2="60" y2="28"/><line x1="60" y1="92" x2="60" y2="98"/><line x1="22" y1="60" x2="28" y2="60"/><line x1="92" y1="60" x2="98" y2="60"/></g>'
+      + '<text x="60" y="7" class="mn-cp-e" text-anchor="middle">पूर्व</text>'
+      + '<g class="mn-cp-t"><text x="-6" y="64">उत्तर</text><text x="126" y="64" text-anchor="end">दक्षिण</text><text x="60" y="118" text-anchor="middle">पश्चिम</text></g>'
+      + '<g transform="rotate(' + (az - 90).toFixed(1) + ' 60 60)"><path d="M60 24 L65 60 L60 55 L55 60 Z" fill="#F7D99A"/><path d="M60 96 L65 60 L60 65 L55 60 Z" fill="rgba(255,255,255,.25)"/></g>'
+      + '<circle cx="60" cy="60" r="3.5" fill="#FFFFFF"/></svg>';
+  }
+  // Horizon picture: hills over the slices, the flat horizon, the Moon's path and the two moments.
+  function pchMoonHorizonSVG(v, tz) {
+    const pl = v.pl, bins = Object.keys(pl.b).map(Number);
+    const lat = PCH.lat, lon = PCH.lon;
+    // the drawn range: the slices around this moonrise (both sides of 0/360 handled by working around the rise azimuth)
+    const near = bins.map(function (b) { let d = b - v.azRise; if (d > 180) d -= 360; if (d < -180) d += 360; return d; }).filter(function (d) { return d >= -14 && d <= 20; }).sort(function (a, b) { return a - b; });
+    if (near.length < 3) return '';
+    const dMin = near[0], dMax = near[near.length - 1], W = 290, Y0 = 138, YT = 20;
+    const azAt = function (d) { return v.azRise + d; };
+    // vertical scale: just above the highest hill / the seen-from-here point, so the hills fill the picture
+    let top = 2.5;
+    near.forEach(function (d) { const e = pl.b[hzBin(azAt(d))]; if (e) top = Math.max(top, e[0] + 1); });
+    if (v.visJD) top = Math.max(top, (moonTopEdge(moonAltAz(v.visJD, lat, lon))) + 1.5);
+    const sx = W / (dMax - dMin), sy = (Y0 - YT) / top;
+    const X = function (d) { return (d - dMin) * sx; }, Y = function (alt) { return Y0 - alt * sy; };
+    const f1 = function (n) { return n.toFixed(1); };
+    // the Moon's path, from below the horizon up to the top of the picture (same top end as the east line, y = YT)
+    const path = [];
+    for (let m = -16; m <= MOON_VIS.MAX_MIN + 90; m += 1) {
+      const a = moonAltAz(v.riseJD + m / 1440, lat, lon); let d = a.az - v.azRise; if (d > 180) d -= 360; if (d < -180) d += 360;
+      const p = [d, moonTopEdge(a), m];
+      if (Y(p[1]) <= YT && path.length) {   // cut the last step exactly at the top line
+        const q = path[path.length - 1], t = (Y(q[1]) - YT) / (Y(q[1]) - Y(p[1]));
+        path.push([q[0] + (p[0] - q[0]) * t, (Y0 - YT) / sy, q[2] + (p[2] - q[2]) * t]);
+        break;
+      }
+      path.push(p);
+    }
+    let hills = 'M0,170';
+    near.forEach(function (d) { const e = pl.b[hzBin(azAt(d))]; hills += ' L' + f1(X(d)) + ',' + f1(Y(Math.max(0, e ? e[0] : 0))); });
+    hills += ' L' + W + ',170 Z';
+    const xr = X(0), visM = v.delayMin || 0;
+    const below = path.filter(function (p) { return p[2] <= visM && Y(p[1]) <= 173; }), above = path.filter(function (p) { return p[2] >= visM; });
+    const pts = function (arr) { return arr.map(function (p, i) { return (i ? 'L' : 'M') + f1(X(p[0])) + ',' + f1(Math.min(173, Y(p[1]))); }).join(' '); };
+    let s = '<svg class="mn-hz" viewBox="0 0 290 210" role="img" aria-label="पूर्व की ओर देखते हुए: बाएँ उत्तर, दाएँ दक्षिण। पहाड़ों की रेखा और चाँद का रास्ता">'
+      + '<defs><linearGradient id="mn-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B4796"/><stop offset="1" stop-color="#23214F"/></linearGradient></defs>'
+      + '<path d="' + hills + '" fill="url(#mn-hill)" stroke="#8D88E6" stroke-width="1.4"/>'
+      + '<line x1="0" y1="' + Y0 + '" x2="290" y2="' + Y0 + '" stroke="rgba(255,255,255,.40)" stroke-width="1" stroke-dasharray="3 4"/>';   // flat horizon (0°), no label
+    const dEast = 90 - v.azRise, xe = X(dEast), eastIn = dEast >= dMin && dEast <= dMax;
+    if (eastIn) s += '<line x1="' + f1(xe) + '" y1="20" x2="' + f1(xe) + '" y2="174" stroke="rgba(247,217,154,.45)" stroke-width="1" stroke-dasharray="2 4"/>';
+    s += '<line x1="0" y1="174" x2="290" y2="174" stroke="rgba(255,255,255,.22)" stroke-width="1"/>';
+    // labels kept off the Moon's path: it climbs to the upper right and comes from the lower left of the moonrise point,
+    // so the moonrise label goes upper-left when there is room, else lower-right
+    // left of the point only when it fits and does not cross the east line (label ≈ 82 units wide)
+    const dE0 = 90 - v.azRise, xe0 = X(dE0), eIn0 = dE0 >= dMin && dE0 <= dMax;
+    const offL = xr - 8 > 90 && !(eIn0 && xe0 > xr - 96 && xe0 < xr - 4);
+    if (below.length > 1) s += '<path d="' + pts(below) + '" fill="none" stroke="rgba(247,217,154,.55)" stroke-width="1.4" stroke-dasharray="2 4" stroke-linecap="round"/>';
+    if (above.length > 1) s += '<path d="' + pts(above) + '" fill="none" stroke="#F7D99A" stroke-width="1.8" stroke-dasharray="2 5" stroke-linecap="round"/>';
+    s += '<circle cx="' + f1(xr) + '" cy="' + Y0 + '" r="5" fill="none" stroke="#C9C7FF" stroke-width="1.4"/>';
+    const selMs = (PCH.customDateTime ? new Date(PCH.customDateTime) : new Date()).getTime(), risen = selMs >= toDate(v.riseJD).getTime();
+    s += '<text class="mn-hz-o' + (risen ? '' : ' is-strong') + '" x="' + f1(offL ? xr - 8 : xr + 9) + '" y="' + (offL ? 132 : 154) + '"' + (offL ? ' text-anchor="end"' : '') + '>चंद्रोदय ' + fmtTime(toDate(v.riseJD), tz) + '</text>';
+    if (v.visJD) {
+      const a = moonAltAz(v.visJD, lat, lon);
+      let d = a.az - v.azRise; if (d > 180) d -= 360;
+      const xm = X(d), ym = Y(moonTopEdge(a));
+      s += '<circle cx="' + f1(xm) + '" cy="' + f1(ym) + '" r="15" fill="none" stroke="rgba(244,241,255,.35)" stroke-width="5"/><circle cx="' + f1(xm) + '" cy="' + f1(ym) + '" r="9" fill="#F4F1FF"/>';
+      // label on the side away from the east line and the path that climbs on
+      const left = (eastIn ? xe > xm : true) && xm - 19 > 116;
+      s += '<text class="mn-hz-v' + (risen ? ' is-strong' : '') + '" x="' + f1(left ? xm - 19 : xm + 19) + '" y="' + f1(Math.max(14, ym - 12)) + '"' + (left ? ' text-anchor="end"' : '') + '>दृश्य चंद्रोदय ' + fmtTime(toDate(v.visJD), tz) + '</text>';
+    }
+    // direction row: "← उत्तर" · "पूर्व" under the east line · how far from east the Moon rises, under its path · "दक्षिण →"
+    const dE = Math.round(v.azRise - 90), axTxt = dE === 0 ? 'ठीक पूर्व' : Math.abs(dE) + '° ' + (dE < 0 ? 'उत्तर' : 'दक्षिण') + ' की ओर';   // "पूर्व" is already written under the east line
+    const TW = 70, LO = 46 + TW / 2, HI = 244 - TW / 2, eastLab = eastIn && xe > 56 && xe < 234;
+    let cx = Math.min(Math.max(xr, LO), HI), row1 = true;
+    if (eastLab && Math.abs(cx - xe) < TW / 2 + 18) {
+      cx = xe < cx ? Math.max(cx, xe + 18 + TW / 2) : Math.min(cx, xe - 18 - TW / 2);
+      if (cx < LO || cx > HI) row1 = false;            // no room beside "पूर्व": a second line under the row
+    }
+    s += '<g class="mn-hz-ax"><text x="0" y="188">← उत्तर</text>';
+    if (eastLab) s += '<text x="' + f1(xe) + '" y="188" text-anchor="middle" class="mn-hz-e">पूर्व</text>';
+    s += '<text x="' + f1(row1 ? cx : Math.min(Math.max(xr, LO), HI)) + '" y="' + (row1 ? 188 : 205) + '" text-anchor="middle" class="mn-hz-az">' + axTxt + '</text>';
+    s += '<text x="290" y="188" text-anchor="end">दक्षिण →</text></g></svg>';
+    return row1 ? s.replace('viewBox="0 0 290 210"', 'viewBox="0 0 290 194"') : s;
+  }
+  function pchMoonFactorCard(icon, title, level, sub, pct) {
+    const L = { 'कम': ['#7FD6A6', '#0E2A1C'], 'मध्यम': ['#F0C878', '#1D1C50'], 'ज़्यादा': ['#F2928F', '#1D1C50'] }[level] || ['rgba(255,255,255,.18)', '#FFFFFF'];
+    if (!level) level = '—';
+    return '<div class="mn-card mn-factor"><div class="mn-factor-top">' + icon + '<span class="mn-badge" style="background:' + L[0] + ';color:' + L[1] + '">' + level + '</span></div>'
+      + '<div class="mn-factor-name">' + title + '</div><div class="mn-factor-sub">' + sub + '</div>'
+      + '<div class="mn-bar"><div style="width:' + (pct > 0 ? Math.max(3, Math.min(100, pct)) : 0) + '%;background:' + L[0] + '"></div></div></div>';
+  }
+  const MN_ICON_HAZE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C9C7FF" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5h8.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M2 12.5h11"/><path d="M2 16.5h7.5a2.5 2.5 0 1 1-2.5 2.5"/><g fill="#C9C7FF" stroke="none"><circle cx="17" cy="7.5" r="1.7"/><circle cx="21.2" cy="5.5" r="1"/><circle cx="20.2" cy="10.8" r="1.3"/><circle cx="16.4" cy="13.2" r="0.9"/><circle cx="21.6" cy="15" r="0.8"/><circle cx="18.2" cy="17.4" r="1.5"/><circle cx="22" cy="19.6" r="1.1"/></g></svg>';
+  const MN_ICON_RAIN = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C9C7FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 7.6 3.3 3.3 0 0 0 7 14zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>';
+  function pchMoonMinutesText(min) {
+    const m = Math.max(0, Math.round(min));
+    if (m < 60) return m + ' मिनट';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h + (h === 1 ? ' घंटा' : ' घंटे') + (r ? ' ' + r + ' मिनट' : '');
+  }
+
+  // Draws the page for pchMoonView.ymd. Phase 1 at once (official times), phase 2 when hills / weather arrive.
+  async function pchRenderMoonPage() {
+    const box = document.getElementById('moon-content');
+    if (!box || PCH.lat === null) return;
+    const ymd = pchMoonView.ymd || pchMoonTodayYmd(), tz = PCH.tzOffsetMin || 330, myGen = ++pchMoonView.gen;
+    const lat = PCH.lat, lon = PCH.lon;
+    const lab = document.getElementById('moon-date-label'), place = document.getElementById('moon-date-place');
+    if (lab) lab.textContent = pchMoonDateText(ymd, true);
+    if (place) place.textContent = PCH.place || PCH.name || '';
+    const p = ymd.split('-').map(Number);
+    const prevB = document.getElementById('moon-date-prev'), nextB = document.getElementById('moon-date-next');
+    if (prevB) prevB.disabled = Date.UTC(p[0], p[1] - 1, p[2] - 1) < pchCalMinUTC();
+    if (nextB) nextB.disabled = Date.UTC(p[0], p[1] - 1, p[2] + 1) > pchCalMaxUTC();
+    const riseJD = pchMoonRiseOn(ymd), key = lat + ',' + lon + ',' + ymd;
+    const last = pchMoonView.last && pchMoonView.last.key === key ? pchMoonView.last : null;
+    const state = { ymd: ymd, tz: tz, riseJD: riseJD, vis: last ? last.vis : undefined, wx: last ? last.wx : undefined, sun: last ? last.sun : undefined, past: last ? last.past : false };
+    pchMoonPaint(box, state);
+    if (!riseJD) return;
+    const visP = moonVisibility(riseJD, lat, lon).then(function (v) { return v; }, function () { return null; });
+    const v = await visP;
+    if (myGen !== pchMoonView.gen) return;
+    state.vis = v;
+    pchMoonPaint(box, state);
+    // weather only for days that have a forecast (today … 7 days on)
+    const riseMs = toDate(riseJD).getTime(), endMs = (v && v.visJD ? toDate(v.visJD).getTime() : riseMs + 30 * 60000) + 60 * 60000;
+    const nowMs = Date.now();   // real clock: decides which days the forecast covers
+    // "already risen" follows the time chosen in the Panchang (or now), like the remaining-time text beside the heading
+    const selMs = (PCH.customDateTime ? new Date(PCH.customDateTime) : new Date()).getTime();
+    state.past = selMs >= toDate(v && v.visJD ? v.visJD : riseJD).getTime();
+    if (riseMs > nowMs + 7 * 86400000 || endMs < nowMs - 30 * 86400000) { state.wx = null; }
+    else {
+      const sun = await pchSunTimesWithFallback(ymd).catch(function () { return null; });
+      state.sun = sun;
+      state.wx = await moonWeather(lat, lon, riseMs, endMs).catch(function () { return null; });
+    }
+    if (myGen !== pchMoonView.gen) return;
+    pchMoonView.last = { key: key, vis: state.vis, wx: state.wx, sun: state.sun, past: state.past };
+    pchMoonPaint(box, state);
+    pchMoonStrip(ymd, myGen);
+  }
+  function pchMoonPaint(box, st) {
+    const tz = st.tz, ymd = st.ymd, riseJD = st.riseJD, v = st.vis;
+    const today = pchMoonTodayYmd(), nowD = PCH.customDateTime ? new Date(PCH.customDateTime) : new Date();
+    let h = '';
+    // festival line (moonrise fasts)
+    const p = ymd.split('-').map(Number);
+    const evs = (PCH_VRAT_EVENTS || []).filter(function (ev) { const d = ev.dateObj; return d && d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2] && /संकष्टी|करवा चौथ/.test(ev.label); });
+    if (evs.length) h += '<div class="mn-fest"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0C878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><div><strong>' + (ymd === today ? 'आज ' : '') + evs[0].label + (ymd === today ? ' है' : '') + '</strong><br><span>चंद्र दर्शन के बाद व्रत खोला जाता है</span></div></div>';
+    if (!riseJD) {
+      const jd0 = pchMoonDayJD(ymd) + 0.5;
+      h += '<div class="mn-hero"><div class="mn-hero-halo">' + pchMoonHeroSVG(jd0) + '</div></div>';
+      h += '<div class="mn-card mn-empty">इस दिन चंद्रोदय नहीं होता। चाँद आधी रात के बाद, अगले दिन उगेगा।</div>';
+      spSetHTML(box, h); return;
+    }
+    const refJD = v && v.visJD ? v.visJD : riseJD;
+    const snap = pchPanchangSnapshotAt(refJD), g = pchMoonPhaseGeom(refJD, PCH.lat, PCH.lon);
+    h += '<div class="mn-hero"><div class="mn-hero-halo">' + pchMoonHeroSVG(refJD) + '</div><div class="mn-hero-cap">' + snap.pakshaShort + ' ' + snap.tithi.name + ' · ' + Math.round(g.k * 100) + '% प्रकाशित · ' + (g.waxing ? 'बढ़ता चाँद' : 'घटता चाँद') + '</div></div>';
+    // times + compass
+    const setJD = findMoonRiseSet(riseJD + 2 / 1440, PCH.lat, PCH.lon).setJD;
+    let visTime;
+    if (v === undefined) visTime = '<span class="mn-wait">गणना हो रही है…</span>';
+    else if (!v) visTime = pchMoonBigTime(toDate(riseJD), tz) + '<div class="mn-note">पहाड़ों का डेटा नहीं मिला, official समय दिखाया है</div>';
+    else if (!v.cleared) visTime = '<div class="mn-big mn-big--sm">पहाड़ के पीछे</div><div class="mn-note">2 घंटे तक पहाड़ के ऊपर नहीं आएगा</div>';
+    else visTime = pchMoonBigTime(toDate(v.visJD), tz);
+    const az = v && v.azRise !== undefined ? v.azRise : moonAltAz(riseJD, PCH.lat, PCH.lon).az;
+    h += '<div class="mn-two"><div class="mn-card mn-time"><div class="mn-label">दिखने का लगभग समय</div>' + visTime
+      + '<div class="mn-time-rows"><div><div class="mn-k">चंद्रोदय समय</div><div class="mn-v">' + pchMoonTimeOn(riseJD, ymd, tz) + '</div></div>'
+      + '<div><div class="mn-k">चंद्रास्त</div><div class="mn-v">' + pchMoonTimeOn(setJD, ymd, tz) + '</div></div></div></div>'
+      + '<div class="mn-card mn-dir">' + pchMoonCompassSVG(az) + '<div class="mn-dir-main">' + moonFromEastHi(az) + '</div><div class="mn-dir-sub">उत्तर से ' + Math.round(az) + '°</div></div></div>';
+    // horizon
+    if (v && v.pl) {
+      const shift = v.azVis !== null ? v.azVis - v.azRise : moonAltAz(riseJD + 30 / 1440, PCH.lat, PCH.lon).az - v.azRise;
+      const hilly = v.hill.ang >= 0.3 && (v.delayMin || 0) > 2;
+      const dir = moonFromEastHi(az).replace(' की ओर', '').replace('ठीक पूर्व में', 'ठीक पूर्व');
+      const sub = 'चाँद ' + dir + ' में ' + (hilly ? 'पहाड़ के पीछे से ' : '') + 'उगेगा, फिर ऊपर चढ़ते हुए ' + (shift >= 0 ? 'दक्षिण' : 'उत्तर') + ' की ओर बढ़ेगा';
+      const svg = pchMoonHorizonSVG(v, tz);
+      h += '<div class="mn-card"><h2 class="mn-h2">पूर्व का क्षितिज</h2><p class="mn-sub">' + sub + '</p>' + svg
+        + (hilly ? '<div class="mn-stats"><div><b>' + v.hill.ang.toFixed(1) + '°</b><span>पहाड़ का कोण</span></div><div><b>' + v.hill.km + ' km</b><span>दूरी</span></div><div><b>' + Math.max(0, v.hill.dh).toLocaleString('en-IN') + ' m</b><span>पहाड़ी ऊँचाई</span></div></div>'
+                 : '<div class="mn-stats mn-stats--one"><div><b>क्षितिज साफ़</b><span>इस दिशा में कोई ऊँची पहाड़ी नहीं</span></div></div>')
+        + '</div>';
+    }
+    // chance of seeing it
+    h += pchMoonChanceHTML(st, g.k, nowD, today);
+    h += '<div id="moon-strip-wrap">' + (box.querySelector('#moon-strip-wrap') ? box.querySelector('#moon-strip-wrap').innerHTML : '') + '</div>';
+    spSetHTML(box, h);
+  }
+  function pchMoonBigTime(d, tz) {
+    const t = fmtTime(d, tz).split(' ');
+    return '<div class="mn-big' + (t[0].length > 4 ? ' mn-big--long' : '') + '">' + t[0] + '<span>' + (t[1] || '') + '</span></div>';   // 10–12 o'clock: a little smaller so it fits a 360px phone
+  }
+  function pchMoonChanceHTML(st, k, nowD, today) {
+    const v = st.vis, wx = st.wx, riseJD = st.riseJD, tz = st.tz;
+    if (v === undefined) return '';
+    const atMs = (v && v.visJD ? toDate(v.visJD) : toDate(riseJD)).getTime();
+    const W = wx && wx.wx, A = wx && wx.aq;
+    const c = { low: mwxAt(W, 'cloud_cover_low', atMs), mid: mwxAt(W, 'cloud_cover_mid', atMs), high: mwxAt(W, 'cloud_cover_high', atMs) };
+    const c2 = { low: mwxAt(W, 'cloud_cover_low', atMs + 3600000), mid: mwxAt(W, 'cloud_cover_mid', atMs + 3600000), high: mwxAt(W, 'cloud_cover_high', atMs + 3600000) };
+    const code = mwxMax(W, 'weather_code', atMs, atMs + 3600000);
+    const f = {
+      cleared: v ? v.cleared : true, cloud: mwxCloud(c), rainP: mwxMax(W, 'precipitation_probability', atMs, atMs + 3600000),
+      rainMm: mwxMax(W, 'precipitation', atMs, atMs + 3600000), thunder: code !== null && code >= 95,
+      vis: mwxAt(W, 'visibility', atMs), aod: mwxAt(A, 'aerosol_optical_depth', atMs), pm25: mwxAt(A, 'pm2_5', atMs), aqi: mwxAt(A, 'us_aqi', atMs), k: k, day: null
+    };
+    if (st.sun && st.sun.sunrise && st.sun.sunset) {
+      const sr = st.sun.sunrise.getTime(), ss = st.sun.sunset.getTime();
+      f.day = atMs > sr && atMs < ss ? 'day' : (atMs >= ss && atMs < ss + 25 * 60000) || (atMs <= sr && atMs > sr - 25 * 60000) ? 'twilight' : 'night';
+    }
+    const score = pchMoonScore(f), lvl = pchMoonLevel(score);
+    // heading: the short verdict
+    let head;
+    if (v && !v.cleared) head = 'पहाड़ों के पीछे रहेगा';
+    else if (f.thunder) head = 'आँधी-तूफ़ान की आशंका';
+    else if (f.rainP !== null && f.rainP >= 60) head = 'बारिश की संभावना है';
+    else if (f.cloud === null) head = 'चाँद दिखने का अनुमान';
+    else head = f.cloud < 15 ? 'आसमान साफ़ है' : f.cloud < 35 ? 'आसमान लगभग साफ़ है' : f.cloud < 65 ? 'आंशिक बादल हैं' : 'घने बादल हैं';
+    // remaining time (only for the app's own day): until it is seen, or — once it is up — until it sets
+    let left = '';
+    if (st.ymd === today) {
+      const seenMs = toDate(v && v.visJD ? v.visJD : riseJD).getTime(), sj = findMoonRiseSet(riseJD + 2 / 1440, PCH.lat, PCH.lon).setJD;
+      const nowMs = nowD.getTime(), setMs = sj ? toDate(sj).getTime() : null;
+      // one line for minutes; with hours it is longer, so label and time stack (still top-right, beside the heading)
+      // label and time on one line when they fit beside the heading, else the time wraps under the label (CSS flex-wrap)
+      const mk = function (label, min) { return '<div class="mn-left"><span>' + label + '</span> <strong>' + pchMoonMinutesText(min) + '</strong></div>'; };
+      if (seenMs > nowMs && !(v && !v.cleared)) left = mk('दिखने में बाकी', (seenMs - nowMs) / 60000);
+      else if (setMs && setMs > nowMs && toDate(riseJD).getTime() <= nowMs) left = mk('अस्त होने में बाकी', (setMs - nowMs) / 60000);
+    }
+    // lines: clouds in the next hour, hills, haze, then daylight / thin Moon
+    const lines = [];
+    const e1 = mwxCloud(c), e2 = mwxCloud(c2);
+    if (e1 !== null && e2 !== null) {
+      const dl = (c2.low || 0) - (c.low || 0), dm = (c2.mid || 0) - (c.mid || 0), dh = (c2.high || 0) - (c.high || 0);
+      const layer = Math.abs(dl) >= Math.abs(dm) && Math.abs(dl) >= Math.abs(dh) ? 'नीचे के बादल' : Math.abs(dm) >= Math.abs(dh) ? 'बीच के बादल' : 'ऊपर के पतले बादल';
+      const big = Math.max(Math.abs(dl), Math.abs(dm), Math.abs(dh));
+      if (big < 8) lines.push('अगले 1 घंटे में बादल लगभग ऐसे ही रहेंगे।');
+      else if (e2 > e1 + 3 || (dl + dm + dh) > 0) lines.push('अगले 1 घंटे में ' + layer + ' थोड़े बढ़ेंगे' + (e2 < 50 ? ', पर चाँद दिखता रहेगा।' : ', चाँद ढक सकता है।'));
+      else lines.push('अगले 1 घंटे में ' + layer + ' छँटेंगे।');
+    }
+    if (v && v.cleared) {
+      if ((v.delayMin || 0) > 2 && v.hill.ang >= 0.3) lines.push('पूर्व की पहाड़ियों के कारण चाँद ' + Math.round(v.delayMin) + ' मिनट देर से दिखेगा।');
+      else lines.push('क्षितिज साफ़ है, चाँद लगभग समय पर दिखेगा।');
+    } else if (v && !v.cleared) lines.push('चंद्रोदय के 2 घंटे बाद तक चाँद पहाड़ों के ऊपर नहीं आएगा।');
+    if (f.aod !== null || f.pm25 !== null) {
+      const hz = f.aod !== null ? (f.aod > 0.6 ? 2 : f.aod > 0.25 ? 1 : 0) : (f.pm25 > 90 ? 2 : f.pm25 > 35 ? 1 : 0);
+      lines.push(hz === 2 ? 'क्षितिज पर घनी धुंध रहेगी।' : hz === 1 ? 'क्षितिज पर हल्की धुंध रहेगी।' : 'हवा साफ़ है, धुंध नहीं।');
+    }
+    if (f.day === 'day') lines.push('चाँद दिन में उगेगा, सूरज की रोशनी में मुश्किल से दिखेगा।');
+    if (k < 0.2) lines.push('चाँद बहुत पतला है, ध्यान से देखना होगा।');
+    if (!W && !A) lines.push(wx === null && st.wx !== undefined ? 'इस तारीख़ के बादल व प्रदूषण का अनुमान अभी उपलब्ध नहीं।' : 'मौसम का डेटा आ रहा है…');
+    // the gauge is always there: without weather / air data it stays empty ("—") instead of guessing from the phase alone
+    const has = !!(W || A) || (v && !v.cleared), gauge = true, wait = !has && st.wx === undefined;
+    const dash = has ? Math.round(314 * score / 100) : 0;
+    if (!has) lvl.name = wait ? 'आ रहा है' : 'अनुमान नहीं';
+    let h = '<div class="mn-card mn-chance"><div class="mn-chance-head"><h2 class="mn-h2">' + head + '</h2>' + left + '</div>'
+      + '<div class="mn-chance-body' + (gauge ? '' : ' mn-chance-body--nog') + '">' + (gauge ? '<svg class="mn-gauge" viewBox="0 0 120 120" role="img" aria-label="दिखने की संभावना ' + (has ? score + ' प्रतिशत, ' : '') + lvl.name + '">'
+      + '<circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/>'
+      + (has ? '<circle cx="60" cy="60" r="50" fill="none" stroke="' + lvl.color + '" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + dash + ' 314" transform="rotate(-90 60 60)"/>' : '')
+      + '<text x="60" y="62" text-anchor="middle" class="mn-g-n">' + (has ? score + '%' : '—') + '</text><text x="60" y="82" text-anchor="middle" class="mn-g-l">' + lvl.name + '</text></svg>' : '')
+      + '<div class="mn-lines">' + lines.map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div></div></div>';
+    // factor cards: always both; a card whose data did not come shows "—"
+    const cards = [], miss = wait ? 'डेटा आ रहा है…' : 'डेटा उपलब्ध नहीं';
+    if (f.aqi === null && f.pm25 === null) cards.push(pchMoonFactorCard(MN_ICON_HAZE, 'प्रदूषण व धुंध', null, miss, 0));
+    else {
+      const aqi = f.aqi !== null ? Math.round(f.aqi) : null, lv = aqi !== null ? (aqi <= 100 ? 'कम' : aqi <= 200 ? 'मध्यम' : 'ज़्यादा') : (f.pm25 <= 35 ? 'कम' : f.pm25 <= 90 ? 'मध्यम' : 'ज़्यादा');
+      cards.push(pchMoonFactorCard(MN_ICON_HAZE, 'प्रदूषण व धुंध', lv, (aqi !== null ? 'AQI ' + aqi : '') + (aqi !== null && f.pm25 !== null ? ' · ' : '') + (f.pm25 !== null ? 'PM2.5 ' + Math.round(f.pm25) : ''), aqi !== null ? aqi / 3 : f.pm25 / 1.5));
+    }
+    if (f.rainP === null) cards.push(pchMoonFactorCard(MN_ICON_RAIN, 'बारिश', null, miss, 0));
+    else {
+      const lv = f.thunder || f.rainP > 50 ? 'ज़्यादा' : f.rainP > 20 ? 'मध्यम' : 'कम';
+      cards.push(pchMoonFactorCard(MN_ICON_RAIN, 'बारिश', lv, 'संभावना ' + Math.round(f.rainP) + '% · ' + (f.rainMm !== null ? (Math.round(f.rainMm * 10) / 10) : 0) + ' mm<br>' + (f.thunder ? 'आँधी-तूफ़ान की आशंका' : 'आँधी-तूफ़ान नहीं'), f.rainP));
+    }
+    h += '<div class="mn-two mn-two--factors">' + cards.join('') + '</div>';
+    return h;
+  }
+  // "अगले 7 दिन": moonrise of each day, with the seen-from-here time once its hill slices are on the phone.
+  async function pchMoonStrip(ymd, myGen) {
+    const wrap = document.getElementById('moon-strip-wrap');
+    if (!wrap) return;
+    const tz = PCH.tzOffsetMin || 330, lat = PCH.lat, lon = PCH.lon, today = pchMoonTodayYmd();
+    const days = [];
+    for (let i = 0; i < 7; i++) { const y = pchChoghShiftYmd(ymd, i); days.push({ ymd: y, rise: pchMoonRiseOn(y) }); }
+    const draw = function (pl) {
+      const items = days.map(function (d, i) {
+        let t = null;
+        if (d.rise) {
+          t = toDate(d.rise);
+          if (pl) { const r = moonVisibleJD(d.rise, lat, lon, pl); if (!r.missing && r.jd) t = toDate(r.jd); }
+        }
+        const tt = t ? fmtTime(t, tz).split(' ') : null;
+        const ref = t ? julianDay(t) : (pchMoonDayJD(d.ymd) + 0.5);   // picture at the moment it is seen (as the tile and the big Moon)
+        const p = d.ymd.split('-').map(Number);
+        return '<button type="button" class="mn-day' + (i === 0 ? ' is-sel' : '') + '" onclick="pchMoonGoTo(\'' + d.ymd + '\')" aria-label="' + pchMoonDateText(d.ymd) + (tt ? ', चाँद ' + tt.join(' ') : ', चंद्रोदय नहीं') + '">'
+          + '<span class="mn-day-d">' + (d.ymd === today ? 'आज' : p[2] + ' ' + MONTH_NAMES_HI[p[1] - 1]) + '</span>' + pchMoonMiniSVG(ref)
+          + '<span class="mn-day-t">' + (tt ? tt[0] : '—') + '</span><span class="mn-day-a">' + (tt ? tt[1] : 'उदय नहीं') + '</span></button>';
+      }).join('');
+      if (myGen !== pchMoonView.gen) return;
+      const w = document.getElementById('moon-strip-wrap');
+      if (w) spSetHTML(w, '<h2 class="mn-h2 mn-strip-h">अगले 7 दिन</h2><div class="mn-strip">' + items + '</div>');
+    };
+    let pl = hzPlace(lat, lon);
+    draw(pl);
+    const bins = [];
+    days.forEach(function (d) { if (d.rise) moonBinsFor(d.rise, lat, lon).forEach(function (b) { if (bins.indexOf(b) === -1) bins.push(b); }); });
+    try { pl = await hzEnsure(lat, lon, bins); draw(pl); } catch (e) { /* official times stay */ }
+  }
+  window.pchMoonGoTo = function (ymd) {
+    const p = ymd.split('-').map(Number), u = Date.UTC(p[0], p[1] - 1, p[2]);
+    if (u < pchCalMinUTC() || u > pchCalMaxUTC()) return;
+    pchMoonView.ymd = ymd;
+    pchRenderMoonPage();
+  };
+  window.pchMoonDateNav = function (dir) {
+    const cur = pchMoonView.ymd || pchMoonTodayYmd();
+    window.pchMoonGoTo(pchChoghShiftYmd(cur, dir));
+  };
+  window.showMoonFull = function showMoonFull() {
+    if (PCH.lat === null) return;
+    spDetailOpening('page-moon');
+    pchMoonView.ymd = pchMoonTodayYmd();
+    pchRenderMoonPage();
+    showSecondaryPage('page-moon');
+    spDetailOpened();
+  };
+  // After every recalculation: the home tile gets the seen-from-here time; an open page is redrawn for the new place / day.
+  let pchMoonTileReq = 0;
+  function pchMoonAfterCalc(riseJD, tz, jdNow) {
+    const el = document.getElementById('pch-moonrise-summary');
+    const lat = PCH.lat, lon = PCH.lon, req = ++pchMoonTileReq;
+    if (el && riseJD) {
+      const r = moonVisibleJD(riseJD, lat, lon, hzPlace(lat, lon));
+      if (!r.missing) { el.textContent = r.cleared ? fmtTime(toDate(r.jd), tz) : 'पहाड़ के पीछे'; pchPaintMoonTile(r.jd || riseJD); }
+      else {
+        pchPaintMoonTile(riseJD);                            // official moment until the hill data is known
+        moonVisibility(riseJD, lat, lon).then(function (v) {
+          if (req !== pchMoonTileReq || PCH.lat !== lat || PCH.lon !== lon || !v) return;
+          el.textContent = v.cleared ? fmtTime(toDate(v.visJD), tz) : 'पहाड़ के पीछे';
+          pchPaintMoonTile(v.visJD || riseJD);
+        }, function () { /* no hill data: the official time and picture stay */ });
+      }
+    } else pchPaintMoonTile(jdNow);
+    const pg = document.getElementById('page-moon');
+    if (pg && pg.style.display !== 'none') {
+      const key = lat + ',' + lon + ',' + pchMoonTodayYmd();
+      if (pchMoonView.lastKey && pchMoonView.lastKey !== key) pchMoonView.ymd = pchMoonTodayYmd();
+      pchMoonView.lastKey = key;
+      pchRenderMoonPage();
+    } else pchMoonView.lastKey = lat + ',' + lon + ',' + pchMoonTodayYmd();
+  }
 
   // ── चंद्रबल / ताराबल ──
   // Both need the person's own Janma Rashi (Moon sign) / Janma Nakshatra.
@@ -5963,6 +6590,7 @@
       pchSafeSection('date-sun-moon-summary', null, function () {
         document.getElementById('pch-sunrise-summary').textContent = fmtTime(sunrise, tz);
         document.getElementById('pch-moonrise-summary').textContent = moonRS.riseJD ? fmtTime(toDate(moonRS.riseJD), tz) : 'N/A';
+        pchMoonAfterCalc(moonRS.riseJD, tz, jdNow);                   // चंद्र दर्शन: the seen-from-here time replaces it once hill data is known
         document.getElementById('pch-sunset-summary').textContent = fmtTime(sunset, tz);
         pchPaintMoon(jdNow, PCH.lat, PCH.lon);                 // moon image: phase + tilt at the selected time & place
       });
@@ -8476,7 +9104,7 @@ function spReapplyScroll() {
    copy of itself (.sp-nav-leave — its own inline display stays 'none'), and the new page slides over or under it.
    Forward (deeper page) = new page comes in from the right; back (to a shallower page) = the top page leaves to the right.
    Each page is clipped to the app column, so on a computer nothing slides over the grey area beside the frame. */
-var SP_PAGE_IDS = ['page-panchang', 'page-vrattyohar', 'page-holidays', 'page-choghadiya', 'page-hora', 'page-fullpanchang', 'page-element-detail', 'page-about', 'page-accountsettings',
+var SP_PAGE_IDS = ['page-panchang', 'page-vrattyohar', 'page-holidays', 'page-choghadiya', 'page-hora', 'page-moon', 'page-fullpanchang', 'page-element-detail', 'page-about', 'page-accountsettings',
      'page-appsettings', 'page-help', 'page-contactus'];
 var spNavAnim = null;   // { leave, enter, timer } while a slide is running
 function spPageLevel(id) { return id === 'page-panchang' ? 0 : (id === 'page-element-detail' ? 2 : 1); }
@@ -8894,8 +9522,8 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v4.0.6';
-var SP_APP_RELEASE_DATE = '14 December 2026';
+var SP_APP_VERSION = 'v4.0.7';
+var SP_APP_RELEASE_DATE = '16 December 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
 /* ── Page footers: one definition for the ten .about-footer blocks in index.html ──
