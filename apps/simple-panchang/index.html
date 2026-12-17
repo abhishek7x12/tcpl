@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261217a">
-<!-- Lite mode for low-end phones (≤ 2 GB RAM or ≤ 4 CPU cores): no backdrop blur, no endless blinking (styles.css: html.lite) -->
+<link rel="stylesheet" href="base.css?v=20261217p">
+<link rel="stylesheet" href="pages.css?v=20261217p">
 <script>try{var n=navigator;if((n.deviceMemory&&n.deviceMemory<=2)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4))document.documentElement.classList.add('lite');}catch(e){}</script>
 </head>
 <body>
@@ -67,19 +67,15 @@
 </header>
 
 <div class="pages">
-  <!-- ── HINDU VAIDIK PANCHANG PAGE (Hindi) ── -->
   <div class="about-page" id="page-panchang" style="display:block;" lang="hi">
     <div class="about-body">
       <div id="pch-gps-loading" style="display:none; padding:14px 2px; font-size:13px; color:var(--ink-soft); align-items:center; gap:8px;">
         📍 आपका स्थान पता किया जा रहा है…
       </div>
 
-      <!-- Offline screen: shown in place of the Panchang when the app opens without working internet or when the
-           Panchang server can't be reached. Recovery, retries and the steps below are driven by "OFFLINE SCREEN" in panchang.js. -->
       <div class="about-section pch-off" id="pch-offline" hidden>
         <div class="about-card pch-off-card" id="pch-off-card">
           <div class="pch-off-visual" aria-hidden="true">
-            <!-- artwork: images/art.js (SP_ART.offline) -->
           </div>
           <div class="pch-off-title">इंटरनेट कनेक्शन उपलब्ध नहीं है</div>
           <p class="pch-off-text">सटीक पंचांग बनाने के लिए आपके स्थान के सूर्योदय-सूर्यास्त व चंद्रोदय के समय और खगोलीय गणनाओं का डेटा इंटरनेट से सिंक करना आवश्यक है।</p>
@@ -97,9 +93,6 @@
         </div>
       </div>
 
-      <!-- Location / date / time picker. Opens as a popup over the panchang (or inline when the
-           silent GPS fetch failed on first open). Every choice is only a draft until "OK" is tapped;
-           tapping outside the popup, the × or Esc cancels and discards the draft. -->
       <div class="about-section" id="pch-location-section" style="display:none;" onclick="if(event.target===this &amp;&amp; this.classList.contains('is-popup'))pchCloseLocationPopup()">
         <div class="pch-loc-sheet" role="dialog" aria-modal="true" aria-labelledby="lm-title">
         <div class="pch-loc-head">
@@ -107,7 +100,6 @@
         </div>
         <div class="about-card lm-card" id="pch-location-card">
 
-          <!-- 1 · दिनांक -->
           <div class="lm-sec lm-sec-hide-inline" id="lm-sec-date">
             <div class="lm-head"><span class="lm-ico" aria-hidden="true">📅</span><span class="lm-label">दिनांक</span><span class="lm-val" id="lm-date-val">—</span></div>
             <div class="lm-row lm-row-date">
@@ -117,7 +109,6 @@
             </div>
           </div>
 
-          <!-- 2 · समय -->
           <div class="lm-sec lm-sec-hide-inline" id="lm-sec-time">
             <div class="lm-head"><span class="lm-ico" aria-hidden="true">🕐</span><span class="lm-label">समय</span><span class="lm-val" id="lm-time-val">—</span></div>
             <div class="lm-row lm-row-time">
@@ -134,7 +125,6 @@
             </div>
           </div>
 
-          <!-- 3 · स्थान -->
           <div class="lm-sec" id="lm-sec-loc">
             <div class="lm-head"><span class="lm-ico" aria-hidden="true">📍</span><span class="lm-label">स्थान</span><span class="lm-val" id="lm-loc-val">—</span></div>
             <div class="lm-loc-row">
@@ -149,7 +139,6 @@
                 <span class="lm-search-tick" aria-hidden="true">✓</span>
               </div>
             </div>
-            <!-- GPS consent: expands (height only, no fade) when GPS is picked; the OS permission dialog comes only after the box is ticked and the confirm button is tapped -->
             <div class="lm-consent" id="lm-consent" aria-hidden="true" inert>
               <div class="lm-consent-inner">
                 <label class="lm-consent-box" for="lm-consent-check">
@@ -172,13 +161,8 @@
 
       <div id="pch-content" style="display:none;">
 
-        <!-- Panchang (date + core elements merged into one card) -->
         <div class="about-section">
           <div class="about-card pch-glance">
-            <!-- Home "at a glance" card: read-only (no data-eld / pch-tap). The complete, tappable set lives on #page-fullpanchang.
-                 Ids "pch-…" are filled by pchRunCalculation() through pchOut() (transition times stripped on this card);
-                 "pch-glance-…" ids are written by pchRenderGlance() in panchang.js. -->
-            <!-- date line: the date (shortened by pchFitGlanceWhen only when it and the button cannot share the line) + the "full Panchang" pill -->
             <div class="pch-glance-when" id="pch-glance-when">
               <span class="pch-glance-date" id="pch-glance-date"></span>
               <button type="button" class="sec-more-btn sec-more-btn--indigo pch-glance-more" onclick="showFullPanchang()">संपूर्ण पंचांग देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
@@ -204,7 +188,6 @@
           </div>
         </div>
 
-        <!-- ── PANCHANG CALENDAR (always shown at the top of the panchang) ── -->
       <div id="pch-cal-block">
         <div class="about-section">
           <div class="about-card pch-cal-card" id="pch-cal-card">
@@ -222,7 +205,6 @@
         </div>
       </div>
 
-        <!-- Location card: place (left, takes the free room) | Change (right, plain text). The selected time is not shown here. -->
         <div class="about-section" style="margin-top:10px;">
           <div class="about-card pch-gt">
             <div class="pch-gt-row">
@@ -239,11 +221,8 @@
           </div>
         </div>
 
-        <!-- Sun-Moon Time -->
         <div class="about-section">
           <div class="about-section-title">सूर्य-चंद्र समय</div>
-          <!-- सूर्योदय: whole sun · सूर्यास्त: sun setting into the sea (same colours) · चंद्र दर्शन: the Moon-phase emoji at the moment
-               the Moon is seen (pchPaintMoonTile) and the time the Moon is actually seen from here (pchMoonAfterCalc); tap opens the चंद्र दर्शन page -->
           <div class="pch-sunmoon-tiles">
             <div class="pch-sunmoon-tile">
               <div class="pch-sunmoon-icon pch-sunmoon-icon--svg" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5" fill="#F3C969" stroke="#C79A45" stroke-width="1.6"/><g stroke="#C79A45" stroke-width="2" stroke-linecap="round"><path d="M16 3v3M16 26v3M3 16h3M26 16h3M6.8 6.8l2.1 2.1M23.1 23.1l2.1 2.1M6.8 25.2l2.1-2.1M23.1 8.9l2.1-2.1"/></g></svg></div>
@@ -264,7 +243,6 @@
           </div>
         </div>
 
-        <!-- Choghadiya -->
         <div class="about-section">
           <div class="about-section-head">
             <div class="about-section-title"><span id="pch-chogh-title">चौघड़िया</span></div>
@@ -275,7 +253,6 @@
           </div>
         </div>
 
-        <!-- Muhurat / Kaal -->
         <div class="about-section">
           <div class="about-section-title">काल</div>
           <div class="about-card">
@@ -283,7 +260,6 @@
           </div>
         </div>
 
-        <!-- Muhurt (auspicious dates of the month for particular works) -->
         <div class="about-section" id="pch-muhurt-dates-section" style="display:none;">
           <div class="about-section-head">
             <div class="about-section-title">मुहूर्त</div>
@@ -298,7 +274,6 @@
           </div>
         </div>
 
-        <!-- Vrat / Tyohar -->
         <div class="about-section">
           <div class="about-section-head">
             <div class="about-section-title">व्रत-त्योहार</div>
@@ -311,7 +286,6 @@
           </div>
         </div>
 
-        <!-- Public Holidays -->
         <div class="about-section">
           <div class="about-section-head">
             <div class="about-section-title">सार्वजनिक अवकाश</div>
@@ -324,7 +298,6 @@
           </div>
         </div>
 
-        <!-- Hora -->
         <div class="about-section">
           <div class="about-section-head">
             <div class="about-section-title">होरा</div>
@@ -341,7 +314,6 @@
     </div>
   </div>
 
-  <!-- ── FULL VRAT / TYOHAR LIST PAGE ── -->
   <div class="about-page" id="page-vrattyohar" style="display:none;" lang="hi">
     <div class="about-banner ab-themed">
       <div class="ab-art" aria-hidden="true"></div>
@@ -367,8 +339,6 @@
     </div>
   </div>
 
-
-  <!-- ── FULL PUBLIC HOLIDAYS LIST PAGE ── -->
   <div class="about-page" id="page-holidays" style="display:none;" lang="hi">
     <div class="about-banner ab-themed">
       <div class="ab-art" aria-hidden="true"></div>
@@ -396,8 +366,6 @@
     </div>
   </div>
 
-
-  <!-- ── FULL PANCHANG PAGE ── -->
   <div class="about-page" id="page-fullpanchang" style="display:none;" lang="hi">
     <div class="about-banner ab-themed">
       <div class="ab-art" aria-hidden="true"></div>
@@ -408,8 +376,6 @@
       <div class="ab-sub">पंचांग हिंदू कैलेंडर है। इससे तिथि, वार, नक्षत्र, योग, करण, शुभ-अशुभ समय और व्रत-त्योहारों की जानकारी मिलती है।</div>
     </div>
     <div class="about-body" id="fullpch-body">
-      <!-- Dedicated Panchang page: every item of the former home card, all tap-for-timeline interactions kept.
-           Ids are "fpch-…"; values come from the same calculation as the home card (see pchOut in panchang.js). -->
       <div class="about-section">
         <div class="about-card">
             <div class="pch-grid" id="fpch-panchang-grid">
@@ -441,8 +407,6 @@
     </div>
   </div>
 
-
-  <!-- ── FULL CHOGHADIYA PAGE ── -->
   <div class="about-page" id="page-choghadiya" style="display:none;" lang="hi">
     <div class="about-banner ab-themed">
       <div class="ab-art" aria-hidden="true"></div>
@@ -452,13 +416,11 @@
       <div class="ab-title">चौघड़िया</div>
     </div>
     <div class="about-body">
-      <!-- One date switcher for both the day and the night Choghadiya (see pchChoghDateNav) -->
       <div class="chogh-date-nav">
         <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="chogh-date-prev" onclick="spSwipeGo('chogh', -1)" aria-label="पिछली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
         <span class="pch-mdate-month chogh-date-label" id="chogh-date-label"></span>
         <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="chogh-date-next" onclick="spSwipeGo('chogh', 1)" aria-label="अगली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
-      <!-- Shown only while the selected time is before today's sunrise (see pchRenderChoghadiyaFull) -->
       <div class="sp-swipe-clip" id="chogh-swipe"><div class="sp-swipe-slide" id="chogh-swipe-slide">
       <div class="about-section" id="chogh-full-prev-section" style="display:none;">
         <div class="about-section-head"><div class="about-section-title">पिछली रात्रि का चौघड़िया (आज के सूर्योदय तक)</div><span class="chogh-card-date" id="chogh-card-date-prev"></span></div>
@@ -474,7 +436,6 @@
       </div>
       </div></div>
 
-      <!-- ── Choghadiya explainer (static content; no calculation logic) ── -->
       <div class="about-section chogh-info hacc">
         <button type="button" class="hacc-head" id="hacc-head-c1" aria-expanded="false" aria-controls="hacc-body-c1" onclick="spAccToggle(this)">
           <span class="about-section-title">चौघड़िया क्या होता है?</span>
@@ -510,7 +471,6 @@
     </div>
   </div>
 
-
   <div class="about-page" id="page-hora" style="display:none;" lang="hi">
     <div class="about-banner ab-themed">
       <div class="ab-art" aria-hidden="true"></div>
@@ -520,13 +480,11 @@
       <div class="ab-title">होरा</div>
     </div>
     <div class="about-body">
-      <!-- One date switcher for both the day and the night Hora (see pchHoraDateNav) -->
       <div class="chogh-date-nav hora-date-nav">
         <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hora-date-prev" onclick="spSwipeGo('hora', -1)" aria-label="पिछली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
         <span class="pch-mdate-month chogh-date-label" id="hora-date-label"></span>
         <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hora-date-next" onclick="spSwipeGo('hora', 1)" aria-label="अगली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
-      <!-- Shown only while the selected time is before today's sunrise (see pchRenderHoraFull) -->
       <div class="sp-swipe-clip" id="hora-swipe"><div class="sp-swipe-slide" id="hora-swipe-slide">
       <div class="about-section" id="hora-full-prev-section" style="display:none;">
         <div class="about-section-head"><div class="about-section-title">पिछली रात्रि की होरा (आज के सूर्योदय तक)</div><span class="chogh-card-date" id="hora-card-date-prev"></span></div>
@@ -542,8 +500,6 @@
       </div>
       </div></div>
 
-      <!-- ── Hora explainer (static content; no calculation logic) ── -->
-      <!-- Explainers as an accordion: title line + chevron; tap slides the card down (panchang.js: spAccToggle). All start closed. -->
       <div class="about-section hora-info hacc">
         <button type="button" class="hacc-head" id="hacc-head-1" aria-expanded="false" aria-controls="hacc-body-1" onclick="spAccToggle(this)">
           <span class="about-section-title">होरा क्या है?</span>
@@ -606,9 +562,7 @@
     </div>
   </div>
 
-  <!-- ── चंद्र दर्शन: when and where the Moon is seen from this place (filled by pchRenderMoonPage) ── -->
   <div class="about-page" id="page-moon" style="display:none;" lang="hi">
-      <!-- night sky: a few faint stars behind the header and the top of the page (as in the mockup) -->
       <svg class="mn-stars" viewBox="0 0 360 520" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false"><g fill="#FFFFFF"><circle cx="34" cy="96" r="1" opacity=".7"/><circle cx="88" cy="40" r=".8" opacity=".5"/><circle cx="150" cy="120" r="1.2" opacity=".6"/><circle cx="212" cy="52" r=".9" opacity=".8"/><circle cx="290" cy="30" r="1.1" opacity=".6"/><circle cx="326" cy="110" r=".8" opacity=".5"/><circle cx="60" cy="210" r=".9" opacity=".4"/><circle cx="310" cy="236" r="1" opacity=".5"/><circle cx="248" cy="176" r=".7" opacity=".6"/><circle cx="20" cy="320" r=".8" opacity=".4"/><circle cx="342" cy="350" r=".9" opacity=".4"/><circle cx="118" cy="268" r=".7" opacity=".45"/><circle cx="196" cy="300" r=".8" opacity=".35"/></g></svg>
     <div class="about-banner ab-themed">
       <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
@@ -627,8 +581,6 @@
     </div>
   </div>
 
-
-  <!-- ── ELEMENT DETAIL PAGE: previous → current → next timeline for a tapped Panchang container ── -->
   <div class="about-page" id="page-element-detail" style="display:none;" lang="hi">
     <div class="about-banner ab-themed">
       <div class="ab-art" id="eld-art" aria-hidden="true"></div>
@@ -648,7 +600,6 @@
         <div class="eld-note" id="eld-note"></div>
       </div>
 
-      <!-- Explainer for the opened element (static text; filled from ELD_INFO in panchang.js) -->
       <div class="about-section eld-info" id="eld-info" hidden>
         <div class="about-section-title" id="eld-info-title"></div>
         <div class="about-card"><p id="eld-info-text"></p></div>
@@ -657,10 +608,9 @@
     </div>
   </div>
 
-  <!-- ── ABOUT US PAGE ── -->
   <div class="about-page" id="page-about" style="display:none;">
     <div class="about-banner ab-themed">
-      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><circle cx="338" cy="26" r="9"/><path d="M320 62c0-11 8-19 18-19s18 8 18 19"/><circle cx="364" cy="31" r="7"/><path d="M352 62c1-8 6-14 12-14s12 6 12 14"/><path d="M84 64V22h26v42M110 64V34h16v30M80 64h50"/><path d="M90 29h4M100 29h4M90 37h4M100 37h4M90 45h4M100 45h4M90 53h4M100 53h4M115 41h6M115 49h6"/></g></svg></div>   <!-- page artwork drawn here (not filled by images/art.js) -->
+      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><circle cx="338" cy="26" r="9"/><path d="M320 62c0-11 8-19 18-19s18 8 18 19"/><circle cx="364" cy="31" r="7"/><path d="M352 62c1-8 6-14 12-14s12 6 12 14"/><path d="M84 64V22h26v42M110 64V34h16v30M80 64h50"/><path d="M90 29h4M100 29h4M90 37h4M100 37h4M90 45h4M100 45h4M90 53h4M100 53h4M115 41h6M115 49h6"/></g></svg></div>
       <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -742,10 +692,9 @@
     </div>
   </div>
 
-  <!-- ── ACCOUNT SETTINGS PAGE ── -->
   <div class="about-page" id="page-accountsettings" style="display:none;">
     <div class="about-banner ab-themed">
-      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><path d="M346 10l24 8v17c0 15-10 26-24 31-14-5-24-16-24-31V18z"/><rect x="337" y="36" width="18" height="14" rx="3"/><path d="M340 36v-5a6 6 0 0 1 12 0v5"/><path d="M346 42v3"/><path d="M96 60s-11-10-11-19a11 11 0 0 1 22 0c0 9-11 19-11 19z"/><circle cx="96" cy="41" r="3.6"/><rect x="297" y="30" width="9" height="17" rx="4.5"/><path d="M292 41a9.5 9.5 0 0 0 19 0M301.5 50.5v6M297 56.5h9"/></g></svg></div>   <!-- page artwork drawn here (not filled by images/art.js) -->
+      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><path d="M346 10l24 8v17c0 15-10 26-24 31-14-5-24-16-24-31V18z"/><rect x="337" y="36" width="18" height="14" rx="3"/><path d="M340 36v-5a6 6 0 0 1 12 0v5"/><path d="M346 42v3"/><path d="M96 60s-11-10-11-19a11 11 0 0 1 22 0c0 9-11 19-11 19z"/><circle cx="96" cy="41" r="3.6"/><rect x="297" y="30" width="9" height="17" rx="4.5"/><path d="M292 41a9.5 9.5 0 0 0 19 0M301.5 50.5v6M297 56.5h9"/></g></svg></div>
       <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -754,7 +703,6 @@
     <div class="about-body">
       <div class="about-section">
         <div class="about-section-title">Data &amp; Privacy</div>
-        <!-- GPS / mic consent cards: same design as the Dark Mode card — title, then [icon | text | toggle]. The toggle alone gives / withdraws consent. -->
         <div class="about-card settings-perm-card" lang="hi">
           <div class="settings-card-title">GPS Location की सहमति</div>
           <div class="settings-toggle-row settings-toggle-row--titled">
@@ -798,10 +746,9 @@
     </div>
   </div>
 
-  <!-- ── APP SETTINGS PAGE ── -->
   <div class="about-page" id="page-appsettings" style="display:none;">
     <div class="about-banner ab-themed">
-      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><path d="M363.8 33.2 L368.9 33.7 L368.9 38.3 L363.8 38.8 L362.4 43.0 L366.2 46.4 L363.5 50.1 L359.1 47.5 L355.5 50.1 L356.6 55.1 L352.3 56.6 L350.3 51.8 L345.7 51.8 L343.7 56.6 L339.4 55.1 L340.5 50.1 L336.9 47.5 L332.5 50.1 L329.8 46.4 L333.6 43.0 L332.2 38.8 L327.1 38.3 L327.1 33.7 L332.2 33.2 L333.6 29.0 L329.8 25.6 L332.5 21.9 L336.9 24.5 L340.5 21.9 L339.4 16.9 L343.7 15.4 L345.7 20.2 L350.3 20.2 L352.3 15.4 L356.6 16.9 L355.5 21.9 L359.1 24.5 L363.5 21.9 L366.2 25.6 L362.4 29.0Z"/><circle cx="348" cy="36" r="6"/><path d="M388.8 61.3 L391.9 61.5 L391.9 64.5 L388.8 64.7 L387.7 67.3 L389.8 69.6 L387.6 71.8 L385.3 69.7 L382.7 70.8 L382.5 73.9 L379.5 73.9 L379.3 70.8 L376.7 69.7 L374.4 71.8 L372.2 69.6 L374.3 67.3 L373.2 64.7 L370.1 64.5 L370.1 61.5 L373.2 61.3 L374.3 58.7 L372.2 56.4 L374.4 54.2 L376.7 56.3 L379.3 55.2 L379.5 52.1 L382.5 52.1 L382.7 55.2 L385.3 56.3 L387.6 54.2 L389.8 56.4 L387.7 58.7Z"/><circle cx="381" cy="63" r="3"/><path d="M102 22a15 15 0 1 0 17 20 12 12 0 0 1-17-20z"/><circle cx="130" cy="20" r="4"/><path d="M130 11v3M130 26v3M121 20h3M136 20h3"/></g></svg></div>   <!-- page artwork drawn here (not filled by images/art.js) -->
+      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><path d="M363.8 33.2 L368.9 33.7 L368.9 38.3 L363.8 38.8 L362.4 43.0 L366.2 46.4 L363.5 50.1 L359.1 47.5 L355.5 50.1 L356.6 55.1 L352.3 56.6 L350.3 51.8 L345.7 51.8 L343.7 56.6 L339.4 55.1 L340.5 50.1 L336.9 47.5 L332.5 50.1 L329.8 46.4 L333.6 43.0 L332.2 38.8 L327.1 38.3 L327.1 33.7 L332.2 33.2 L333.6 29.0 L329.8 25.6 L332.5 21.9 L336.9 24.5 L340.5 21.9 L339.4 16.9 L343.7 15.4 L345.7 20.2 L350.3 20.2 L352.3 15.4 L356.6 16.9 L355.5 21.9 L359.1 24.5 L363.5 21.9 L366.2 25.6 L362.4 29.0Z"/><circle cx="348" cy="36" r="6"/><path d="M388.8 61.3 L391.9 61.5 L391.9 64.5 L388.8 64.7 L387.7 67.3 L389.8 69.6 L387.6 71.8 L385.3 69.7 L382.7 70.8 L382.5 73.9 L379.5 73.9 L379.3 70.8 L376.7 69.7 L374.4 71.8 L372.2 69.6 L374.3 67.3 L373.2 64.7 L370.1 64.5 L370.1 61.5 L373.2 61.3 L374.3 58.7 L372.2 56.4 L374.4 54.2 L376.7 56.3 L379.3 55.2 L379.5 52.1 L382.5 52.1 L382.7 55.2 L385.3 56.3 L387.6 54.2 L389.8 56.4 L387.7 58.7Z"/><circle cx="381" cy="63" r="3"/><path d="M102 22a15 15 0 1 0 17 20 12 12 0 0 1-17-20z"/><circle cx="130" cy="20" r="4"/><path d="M130 11v3M130 26v3M121 20h3M136 20h3"/></g></svg></div>
       <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -811,7 +758,6 @@
       <div class="about-section">
         <div class="about-section-title">Appearance</div>
         <div class="about-card">
-          <!-- title on top (like the GPS / mic consent cards), then [icon | text | toggle]; the text's first two lines sit level with the icon -->
           <div class="settings-card-title">Dark Mode</div>
           <div class="settings-toggle-row settings-toggle-row--titled">
             <div class="settings-toggle-icon" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg></div>
@@ -825,12 +771,12 @@
           </div>
         </div>
       </div>
-      <!-- Disclaimer (moved here from the home-page footer); same card design as Credits -->
       <div class="about-section" id="about-disclaimer">
         <div class="about-section-title">Disclaimer</div>
         <div class="about-card credits-card" lang="hi">
           <p>इस एप्लिकेशन में दिया गया पंचांग मात्र अनुमान है, जिसकी सटीकता आपकी वर्तमान GPS location और वर्तमान समय पर निर्भर करती है। किसी भी महत्त्वपूर्ण उपयोग से पहले कृपया किसी प्रामाणिक पंडित/ज्योतिषी से परामर्श अवश्य करें।</p>
           <p>व्रत-त्योहार एवं सार्वजनिक अवकाश की सूचियाँ सामान्यतः सटीक हैं और विभिन्न पोर्टलों से संकलित की गई हैं, इसलिए कृपया किसी प्रकार की निर्भरता या उपयोग से पूर्व आधिकारिक व अद्यतन सूचना से पुष्टि अवश्य करें।</p>
+          <p>चंद्र दर्शन पेज पर "चाँद दिखने का समय" पहाड़ों, प्रदूषण, नमी व सूरज की रोशनी के अनुमानित डेटा से निकाला गया अनुमान है, जिसमें लगभग 5–10 मिनट का अंतर हो सकता है। बादल होने पर चाँद ढका भी रह सकता है।</p>
         </div>
       </div>
       <div class="about-section" id="about-credits">
@@ -846,10 +792,9 @@
     </div>
   </div>
 
-  <!-- ── CONTACT US PAGE ── -->
   <div class="about-page" id="page-contactus" style="display:none;">
     <div class="about-banner ab-themed">
-      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><rect x="322" y="26" width="46" height="32" rx="4"/><path d="M323 28l22 17 22-17"/><path d="M372 18l20-8-6 20-6-6z"/><path d="M380 24l-4 7"/><path d="M366 22c-4 2-8 3-12 3" stroke-dasharray="2 4"/><path d="M86 24h5l3 8-3 2a16 16 0 0 0 8 8l2-3 8 3v5a3 3 0 0 1-3 3c-13-1-23-11-24-24a3 3 0 0 1 3-3z"/><path d="M114 16h20a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-12l-6 5v-5h-2a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z"/></g></svg></div>   <!-- page artwork drawn here (not filled by images/art.js) -->
+      <div class="ab-art-own" aria-hidden="true"><svg viewBox="0 0 400 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M250 14v6M247 17h6"/><circle cx="128" cy="60" r="1.6" fill="currentColor" stroke="none"/><circle cx="276" cy="62" r="1.3" fill="currentColor" stroke="none"/><rect x="322" y="26" width="46" height="32" rx="4"/><path d="M323 28l22 17 22-17"/><path d="M372 18l20-8-6 20-6-6z"/><path d="M380 24l-4 7"/><path d="M366 22c-4 2-8 3-12 3" stroke-dasharray="2 4"/><path d="M86 24h5l3 8-3 2a16 16 0 0 0 8 8l2-3 8 3v5a3 3 0 0 1-3 3c-13-1-23-11-24-24a3 3 0 0 1 3-3z"/><path d="M114 16h20a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-12l-6 5v-5h-2a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z"/></g></svg></div>
       <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -895,11 +840,8 @@
     </div>
   </div>
 
-  <!-- ── NOTIFICATIONS PAGE ── -->
-
 </div>
 
-  <!-- ── PROFILE MODAL ── -->
   <div id="profile-modal" class="profile-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" onclick="if(event.target===this)closeProfileModal()">
     <div class="profile-modal-card">
       <div class="profile-modal-header">
@@ -927,7 +869,6 @@
         <input type="text" id="profile-lastname" class="profile-input" placeholder="अंतिम नाम" aria-label="अंतिम नाम (Last name)" autocomplete="family-name">
       </div>
 
-      <!-- Gender: optional. Sets the app's first-person wording (देता / देती); until chosen the app keeps "देता/देती". -->
       <div class="profile-label" id="profile-gender-label">लिंग</div>
       <div class="profile-gender-row" role="radiogroup" aria-labelledby="profile-gender-label">
         <label class="profile-gender-opt"><input type="radio" name="profile-gender" id="profile-gender-m" value="m"><span class="profile-gender-dot" aria-hidden="true"></span><span>पुरुष</span></label>
@@ -958,7 +899,6 @@
     </div>
   </div>
 
-  <!-- ── PHOTO CROP MODAL ── -->
   <div id="profile-crop-modal" class="profile-modal profile-crop-modal" style="display:none;" role="dialog" aria-modal="true" onclick="if(event.target===this)closeCropModal()">
     <div class="profile-modal-card profile-crop-card">
       <div class="profile-modal-header">
@@ -980,8 +920,6 @@
     </div>
   </div>
 
-  <!-- ── GUIDED TOUR POPUP: how the place affects the Panchang. Shown a few seconds after the Panchang appears; only the Change button (spot) and OK are active. Never asks for GPS. ── -->
-  <!-- Voice search · "पंचांग से पूछें" (panchang.js: VOICE SEARCH) -->
   <div id="vs-sheet" class="vs" hidden onclick="if(event.target===this)vsClose()">
     <div class="vs-panel" role="dialog" aria-modal="true" aria-labelledby="vs-title" lang="hi">
       <div class="vs-head">
@@ -994,7 +932,6 @@
         </button>
         <div class="vs-mic-label" id="vs-mic-label">बोलने के लिए दबाएँ</div>
       </div>
-      <!-- Mic consent: expands (height only) when the mic is tapped without saved consent; same pattern as the GPS consent in the Change card -->
       <div class="lm-consent vs-consent" id="vs-consent" aria-hidden="true" inert>
         <div class="lm-consent-inner">
           <div class="vs-consent-card">
@@ -1020,7 +957,6 @@
       </div>
       <div class="vs-status" id="vs-status" role="status" aria-live="polite"></div>
       <div class="vs-answer" id="vs-answer" aria-live="polite"><div class="vs-ans-inner" id="vs-ans-inner"></div></div>
-      <!-- examples: hidden once the user has searched (panchang.js: vsShowExamples) -->
       <div class="vs-ex" id="vs-examples-block">
         <div class="vs-ex-inner">
           <div class="vs-examples-title">उदाहरण —</div>
@@ -1046,11 +982,18 @@
         <button type="button" class="pch-info-ok" id="pch-info-ok" onclick="pchCloseInfoPopup()">Ok</button>
       </div>
     </div>
-    <!-- the only live element on the blurred screen: sits exactly over the page's Change button -->
     <button type="button" class="pch-info-spot" id="pch-info-spot" aria-label="Change" onclick="pchTourChange()">Change <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
   </div>
 
-<script src="images/art.js?v=20261216d"></script>
-<script src="panchang.js?v=20261217a"></script>
+<script src="art.js?v=20261217p"></script>
+<script src="data-holidays.js?v=20261217p"></script>
+<script src="data-festivals.js?v=20261217p"></script>
+<script src="astro.js?v=20261217p"></script>
+<script src="panchang.js?v=20261217p"></script>
+<script src="moon.js?v=20261217p"></script>
+<script src="location.js?v=20261217p"></script>
+<script src="tyohar.js?v=20261217p"></script>
+<script src="voice.js?v=20261217p"></script>
+<script src="ui.js?v=20261217q"></script>
 </body>
 </html>
