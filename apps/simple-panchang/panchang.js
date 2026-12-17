@@ -220,17 +220,31 @@
     const g = pchMoonPhaseGeom(jd, PCH.lat, PCH.lon), k = g.k, t = Math.abs(1 - 2 * k).toFixed(4);
     const d = k > 0.995 ? '' : k < 0.005 ? 'M-1 0A1 1 0 1 0 1 0A1 1 0 1 0 -1 0Z' : 'M-1 0A1 1 0 0 0 1 0A1 ' + t + ' 0 0 ' + (k < 0.5 ? 0 : 1) + ' -1 0Z';
     const rot = (g.waxing ? 90 : -90) * (PCH.lat !== null && PCH.lat < 0 ? -1 : 1);
-    return { k: k, waxing: g.waxing, d: d, turn: '', shadowTurn: 'rotate(' + rot + ')', glowRot: rot };
+    return { k: k, waxing: g.waxing, d: d, ds: pchMoonSoftShadowD(k), turn: '', shadowTurn: 'rotate(' + rot + ')', glowRot: rot };
+  }
+  /* Soft terminator for the photo Moons: the shadow is blurred by PCH_MOON_SOFT disc radii (5 %), so light fades into
+     shadow instead of a hard line. ds = the same shadow with its outer half-circle pushed out to r = 1.3, so the blur
+     falls outside the disc and the clip keeps the limb sharp; only the terminator softens. (d stays as it is for the
+     unclipped 7-day pictures.) The blur sits on an unturned <g> around the turned path: a blur on a rotated element is
+     drawn shifted in some WebViews / Safari. */
+  const PCH_MOON_SOFT = 0.05;
+  function pchMoonSoftShadowD(k) {
+    if (k > 0.995) return '';
+    if (k < 0.005) return 'M-1.3 0A1.3 1.3 0 1 0 1.3 0A1.3 1.3 0 1 0 -1.3 0Z';
+    return 'M-1.3 0A1.3 1.3 0 0 0 1.3 0L1 0A1 ' + Math.abs(1 - 2 * k).toFixed(4) + ' 0 0 ' + (k < 0.5 ? 0 : 1) + ' -1 0Z';
+  }
+  function pchMoonSoftDef(id) {
+    return '<filter id="' + id + '" filterUnits="userSpaceOnUse" x="-3" y="-3" width="6" height="6"><feGaussianBlur stdDeviation="' + PCH_MOON_SOFT + '"/></filter>';
   }
   function pchMoonAria(look) { return 'चंद्रमा ' + Math.round(look.k * 100) + '% प्रकाशित, ' + (look.waxing ? 'बढ़ता' : 'घटता') + ' चाँद'; }
   // The Moon photo (images/moon.webp, north up) with that look; idp keeps its clip / blur ids unique on the page.
   function pchMoonPhotoSVG(look, cls, idp) {
     return '<svg class="' + cls + '" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-1.15 -1.15 2.3 2.3" role="img" aria-label="' + pchMoonAria(look) + '" focusable="false">'
-      + '<defs><clipPath id="' + idp + 'clip"><circle r="1"/></clipPath>' + pchMoonGlowDefs(idp + 'glow-') + '</defs>'
+      + '<defs><clipPath id="' + idp + 'clip"><circle r="1"/></clipPath>' + pchMoonGlowDefs(idp + 'glow-') + pchMoonSoftDef(idp + 'soft') + '</defs>'
       + PCH_MOON_GLOW.map(function (o) { return '<path class="pch-moon-glow pch-moon-glow--' + o.v + '" filter="url(#' + idp + 'glow-' + o.v + ')" d="' + pchMoonGlowD(look.k, look.glowRot, o.r) + '"/>'; }).join('')
       + '<g clip-path="url(#' + idp + 'clip)"' + (look.turn ? ' transform="' + look.turn + '"' : '') + '>'
       + '<image href="' + PCH_MOON_IMG + '" xlink:href="' + PCH_MOON_IMG + '" x="-1" y="-1" width="2" height="2" preserveAspectRatio="none"/>'
-      + '<path class="pch-moon-shadow" d="' + look.d + '" transform="' + look.shadowTurn + '"/></g>'
+      + '<g filter="url(#' + idp + 'soft)"><path class="pch-moon-shadow" d="' + look.ds + '" transform="' + look.shadowTurn + '"/></g></g>'
       + '<circle class="pch-moon-rim" r="0.99"/></svg>';
   }
   // चंद्रोदय tile: the Moon-phase emoji of the current phase, from the Sun–Moon elongation in 8 steps of 45° (🌑🌒🌓🌔🌕🌖🌗🌘).
@@ -247,12 +261,26 @@
     "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><path fill=\"#22404c\" d=\"M64 4S27.99 17.04 27.99 64S64 124 64 124c33.14 0 60-26.86 60-60S97.14 4 64 4\"/><path fill=\"#fce5ac\" d=\"M30.53 64C30.53 17.04 64 4 64 4C30.86 4 4 30.86 4 64s26.86 60 60 60c0 0-33.47-13.04-33.47-60\"/><path fill=\"#1b2e35\" d=\"M56.53 11.19c3.99-.2 7.41-.92 7.48-2.28c.06-1-1.9-2.08-4.68-2.48c-1.86 1.12-4.13 2.68-6.59 4.73c1.12.09 2.41.1 3.79.03\"/><path fill=\"#f1c688\" d=\"M56.13 6.29c-4.36.23-7.48 2.05-7.19 3.37c.19.87 1.68 1.34 3.8 1.5c2.46-2.06 4.74-3.61 6.59-4.73c-.98-.14-2.06-.2-3.2-.14\"/><path fill=\"#1b2e35\" d=\"M119.37 59.47c-.01-.4.01-.8.08-1.21c1.22-7.23 1.8-14-6.32-18.14c-.89-.46-1.87-.83-2.55-1.57c-1.25-1.35-1.14-3.41-1.46-5.22c-.97-5.54-7.24-9.51-12.66-8.01c-1.78.49-3.64 1.47-5.35.8c-1.38-.54-2.16-1.97-2.94-3.23c-2.21-3.58-5.6-6.76-9.77-7.34c-4.17-.59-8.91 2.3-9.17 6.5c-.11 1.83.2 3.99 1.6 5.18c5.88 5.01 9.52 1.32 12.25 3.91c3.17 3.01-3.41 3.82-2.32 11.47c.55 3.82 4.34 7.4 8.19 7.08c1.71-.15 4.31-.24 5.26 1.19c.75 1.12.56 2.19.56 4.03c0 4.54.5 8.11 4.92 9.14c.57.13 1.19.2 1.72-.03c1.17-.51 1.16-2.08 1.08-3.36c-.35-5.62-4.31-6.76-5.03-9.85c-.91-3.94 4.47-9.27 8.87-7.78c3.5 1.19.65 5.25 3.21 9.94c1.69 3.11 5.01 4.54 6.24 7.08s.09 4.3.69 5.91c.93 2.52 2.41 2.56 3.24 1.67c.91-.97.61-2.96.39-4.12c-.24-1.35-.69-2.67-.73-4.04\"/><path fill=\"#f1c688\" d=\"M26.26 102.61c-1.02-.95-1.91-.73-2.01-.57c-1.15 1.68 1.47 6.44 6.28 7.28c1 .17 2.17-.75.97-1.83c-1.21-1.09-4.22-3.93-5.24-4.88m15.78 11.81c-.48 1.98 3.66 5.49 8.46 4.57c1-.19 1.76-1.47.25-2.06s-5.33-2.17-6.63-2.7s-2.04 0-2.08.19\"/><path fill=\"#1b2e35\" d=\"M49.23 112.75c.28-.71-.33-1.45-.93-1.91c-.5-.39-1.87-1.25-3.51-2.13c1.33 1.66 2.68 3.17 4.02 4.52c.18-.12.34-.26.42-.48\"/><path fill=\"#f1c688\" d=\"M36.36 106.86c-.52 1.99 3.15 4.36 4.55 5.13c1.99 1.09 4.27 1.67 6.55 1.6c.46-.01.98-.11 1.35-.36a59 59 0 0 1-4.02-4.52c-3.39-1.83-7.93-3.76-8.43-1.85\"/><path fill=\"#1b2e35\" d=\"M97.71 106c-.22-.13-.6-1.22.58-2.57s4.68-5.33 6.01-6.92s2.66-.18 2.52 1.09c-.7 6.11-6.79 9.73-9.11 8.4m11.3-11.81c-.2-.04-.77-.78-.21-2.12s2.23-5.29 2.85-6.84c.62-1.56 2-.82 2.21.2c1.02 4.86-2.73 9.19-4.85 8.76m-22.5-80.87c-.04.2-.79.79-2.12.27s-5.25-2.1-6.8-2.68s-.79-1.98.22-2.22c4.88-1.15 9.16 2.49 8.7 4.63M31.75 78.73c.45-.32.91-.61 1.42-.81c2.34-.87 2.4.63 2.63 2.38c1.08 8.06 4.43 10.14 6.78 11.05c4.89 1.89 10.9.09 14.08-4.08s3.53-10.4.66-14.79c-4.38-6.7-13.03-7.07-14.78-10.82c-1.97-4.22 3.48-4.81 5.86-8.47c2.12-3.25 2.56-7.72.54-11.08c-1-1.66-2.66-3.32-2.24-5.21c.47-2.11 6.48-5.42 10.95-9.26c3.17-2.72 10.62-10.03-1.19-12.19c-4-.73-6.91-.14-9.16.88C38.92 25.47 30.53 40.48 30.53 64c0 5.35.45 10.23 1.22 14.73m5.62-30.15c.8 0 2.73-.26 3.41.18c.91.59.94 1.84.72 3.04c-.14.79-.39 1.55-.57 2.07c-.49 1.45-1.2 2.97-2.57 3.64c-.6.3-1.27.4-1.93.51c-1.37.21-3.08.28-3.79-.91c-.26-.43-.32-.95-.37-1.45c-.23-2.16-.34-4.67 1.25-6.14c1.16-1.06 2.43-.93 3.85-.94\"/><path fill=\"#f1c688\" d=\"M33.16 22.12c-4.94 3.01-3.07 5.19-3.52 7.74c-.46 2.55-3.19 3.64-5.19 3.83c-2.37.23-2.56-1.21-1.42-2.94c.63-.95 1.3-1.54 1.62-2.66c.37-1.3.17-2.7.89-3.9c1.13-1.88 3.77-2.14 5.4-3.6c1.18-1.06 1.75-2.69 3.01-3.66s2.9-1.32 4.47-1.6c3.2-.57 5.9-3.09 4.45-3.17c-1.46-.08-3.89-.55-5.93.95c-2.27 1.66-5.32 2.18-7.73 3.55c-2.7 1.55-4.12 4.92-4.94 5.83s-3.46 1-5.28 2.88c-3.8 3.9-10.14 18.03-10.14 23.32c0 4.93 2.19 9.75 7.08 11.09c.74.2 1.53.43 2.01 1.03c1.1 1.37-1.65 5.49-2.07 7.15c-1.07 4.3.1 7.61 2 9.98c4.11 5.11 8.21 4.42 12.33 1.89c.54-.33 1.03-.73 1.55-1.09c-.77-4.5-1.22-9.38-1.22-14.73c0-23.52 8.4-38.53 16.78-47.66c-3.11 1.4-4.96 3.6-6.65 4.32c-2.32.98-3.92-.73-7.5 1.45m-7.15 26.74c-.34.65-.85 1.3-1.58 1.41c-.69.1-1.35-.34-1.78-.89c-.68-.89-.88-2.14-.45-3.17c.51-1.24 2.25-2.23 3.6-1.65c.73.31.95 1.05.91 1.86c-.05.89-.4 1.86-.7 2.44\"/></svg>"
   ];
   function pchMoonPhaseIndex(jd) { return Math.round(norm360(moonLongitude(jd) - sunLongitude(jd)) / 45) % 8; }
-  // Home tile (चंद्र दर्शन): the emoji of the phase at the moment the Moon is seen from here (pchMoonAfterCalc passes it).
+  /* Home tile (चंद्र दर्शन): the Moon at the moment it is seen from here (pchMoonAfterCalc passes it), drawn from the
+     Noto Emoji art: the new-moon picture (dark) underneath, the full-moon picture (lit) on top, masked by the same soft
+     shadow as the photo Moons (pchMoonSoftShadowD, blur PCH_MOON_SOFT), so the phase is the real one and the terminator
+     fades instead of being a hard line. Light mode still hides the dark colours (styles.css), so only the lit part shows. */
+  const pchEmojiArt = function (svg) { return svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''); };
+  const PCH_MOON_TILE_DARK = pchEmojiArt(PCH_MOON_PHASE_SVG[0]), PCH_MOON_TILE_LIT = pchEmojiArt(PCH_MOON_PHASE_SVG[4]);
+  function pchMoonTileSVG(L) {
+    const id = 'pch-moon-tile-';   // one tile on the page; the SVG is replaced as a whole on every repaint
+    return '<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs>'
+      + '<clipPath id="' + id + 'clip"><circle cx="64" cy="64" r="60"/></clipPath>'
+      + '<filter id="' + id + 'soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="528" height="528"><feGaussianBlur stdDeviation="' + (PCH_MOON_SOFT * 60) + '"/></filter>'
+      + '<mask id="' + id + 'lit" maskUnits="userSpaceOnUse" x="-200" y="-200" width="528" height="528"><rect x="-200" y="-200" width="528" height="528" fill="#fff"/>'
+      + (L.ds ? '<g filter="url(#' + id + 'soft)"><path d="' + L.ds + '" fill="#000" transform="translate(64 64) scale(60) ' + L.shadowTurn + '"/></g>' : '')
+      + '</mask></defs><g clip-path="url(#' + id + 'clip)"><g>' + PCH_MOON_TILE_DARK + '</g><g mask="url(#' + id + 'lit)">' + PCH_MOON_TILE_LIT + '</g></g></svg>';
+  }
   function pchPaintMoonTile(jd) {
     const em = document.getElementById('pch-moon-emoji');
     if (!em || PCH.lat === null || !jd) return;
-    const pi = pchMoonPhaseIndex(jd), L = pchMoonLookAt(jd);
-    if (em.getAttribute('data-phase') !== String(pi)) { em.innerHTML = PCH_MOON_PHASE_SVG[pi]; em.setAttribute('data-phase', String(pi)); }
+    const L = pchMoonLookAt(jd), key = L.ds + '|' + L.shadowTurn;
+    if (em.getAttribute('data-phase') !== key) { em.innerHTML = pchMoonTileSVG(L); em.setAttribute('data-phase', key); }
     em.setAttribute('aria-label', pchMoonAria(L));
   }
   // Chandra hora: the Moon right now (the copies on the Hora page read PCH_MOON_LOOK).
@@ -260,18 +288,18 @@
     if (lat === null || lon === null) return;
     const L = pchMoonLookAt(jd), k = L.k;
     PCH_MOON_LOOK.glow = { k: k, rot: L.glowRot };
-    PCH_MOON_LOOK.turn = L.turn; PCH_MOON_LOOK.d = L.d; PCH_MOON_LOOK.shadowTurn = L.shadowTurn;
+    PCH_MOON_LOOK.turn = L.turn; PCH_MOON_LOOK.d = L.d; PCH_MOON_LOOK.ds = L.ds; PCH_MOON_LOOK.shadowTurn = L.shadowTurn;
     document.querySelectorAll('svg.pch-moon-copy').forEach(function (c) {
       const t = c.querySelector('.pch-moon-copy-turn'), s2 = c.querySelector('.pch-moon-shadow');
       if (t) t.setAttribute('transform', PCH_MOON_LOOK.turn);
-      if (s2) { s2.setAttribute('d', PCH_MOON_LOOK.d); s2.setAttribute('transform', PCH_MOON_LOOK.shadowTurn); }
+      if (s2) { s2.setAttribute('d', PCH_MOON_LOOK.ds); s2.setAttribute('transform', PCH_MOON_LOOK.shadowTurn); }
       c.querySelectorAll('.pch-moon-glow').forEach(function (p) {
         p.setAttribute('d', pchMoonGlowD(k, L.glowRot, +p.getAttribute('data-r')));
       });
     });
   }
   // Last painted look of the Moon (rotation by the parallactic angle, phase shadow, glow), reused by pchMoonCopySVG (Chandra hora)
-  const PCH_MOON_LOOK = { turn: '', d: '', shadowTurn: '', glow: null };
+  const PCH_MOON_LOOK = { turn: '', d: '', ds: '', shadowTurn: '', glow: null };
   const PCH_MOON_DISC = 'M-1 0A1 1 0 1 0 1 0A1 1 0 1 0 -1 0Z';
   /* Glow behind the lit side: the lit part (upper half-disc + terminator, the shadow's mirror) scaled by r and turned by
      rot = q − χ degrees, written straight into the path (arcs keep their shape: rotation goes into the x-axis-rotation).
@@ -298,13 +326,13 @@
   }
   let pchMoonCopySeq = 0;
   function pchMoonCopySVG(cls) {
-    const id = 'pch-moon-clip-c' + (++pchMoonCopySeq), gid = 'pch-moon-glow-c' + pchMoonCopySeq + '-';
+    const id = 'pch-moon-clip-c' + (++pchMoonCopySeq), gid = 'pch-moon-glow-c' + pchMoonCopySeq + '-', sid = 'pch-moon-soft-c' + pchMoonCopySeq;
     return '<svg class="pch-moon-copy ' + (cls || '') + '" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-1.02 -1.02 2.04 2.04" aria-hidden="true" focusable="false">'
-      + '<defs><clipPath id="' + id + '"><circle r="1"/></clipPath>' + pchMoonGlowDefs(gid) + '</defs>'
+      + '<defs><clipPath id="' + id + '"><circle r="1"/></clipPath>' + pchMoonGlowDefs(gid) + pchMoonSoftDef(sid) + '</defs>'
       + pchMoonGlowPaths(gid)
       + '<g class="pch-moon-copy-turn" clip-path="url(#' + id + ')"' + (PCH_MOON_LOOK.turn ? ' transform="' + PCH_MOON_LOOK.turn + '"' : '') + '>'
       + '<image href="' + PCH_MOON_IMG + '" xlink:href="' + PCH_MOON_IMG + '" x="-1" y="-1" width="2" height="2" preserveAspectRatio="none"/>'
-      + '<path class="pch-moon-shadow" d="' + PCH_MOON_LOOK.d + '"' + (PCH_MOON_LOOK.shadowTurn ? ' transform="' + PCH_MOON_LOOK.shadowTurn + '"' : '') + '/></g>'
+      + '<g filter="url(#' + sid + ')"><path class="pch-moon-shadow" d="' + PCH_MOON_LOOK.ds + '"' + (PCH_MOON_LOOK.shadowTurn ? ' transform="' + PCH_MOON_LOOK.shadowTurn + '"' : '') + '/></g></g>'
       + '<circle class="pch-moon-rim" r="0.99"/></svg>';
   }
   const PCH_MOON_IMG = 'images/moon.webp?v=4';
@@ -1680,10 +1708,14 @@
   }
   // Big Moon photo and the 7-day pictures: the same look as the home tile, for that day's moment.
   function pchMoonHeroSVG(jd) { return pchMoonPhotoSVG(pchMoonLookAt(jd), 'mn-hero-moon', 'mn-hero-'); }
-  function pchMoonMiniSVG(jd, i) {
-    const L = pchMoonLookAt(jd);
-    return '<svg class="mn-day-moon" viewBox="-1.05 -1.05 2.1 2.1" role="img" aria-label="' + pchMoonAria(L) + '"><g>'
-      + '<circle r="1" fill="#E9E6FF"/>' + (L.d ? '<path d="' + L.d + '" transform="' + L.shadowTurn + '" fill="#2A2860"/>' : '') + '</g></svg>';
+  // 7-day pictures: clipped to the disc with the same soft terminator (blur PCH_MOON_SOFT) as the big Moon.
+  let pchMoonMiniSeq = 0;
+  function pchMoonMiniSVG(jd) {
+    const L = pchMoonLookAt(jd), id = 'mn-day-moon-' + (++pchMoonMiniSeq) + '-';
+    return '<svg class="mn-day-moon" viewBox="-1.05 -1.05 2.1 2.1" role="img" aria-label="' + pchMoonAria(L) + '">'
+      + '<defs><clipPath id="' + id + 'clip"><circle r="1"/></clipPath>' + pchMoonSoftDef(id + 'soft') + '</defs>'
+      + '<g clip-path="url(#' + id + 'clip)"><circle r="1" fill="#E9E6FF"/>'
+      + (L.ds ? '<g filter="url(#' + id + 'soft)"><path d="' + L.ds + '" transform="' + L.shadowTurn + '" fill="#2A2860"/></g>' : '') + '</g></svg>';
   }
   // Compass with east at the top and north on the left, the arrow at the moonrise azimuth.
   function pchMoonCompassSVG(az) {
@@ -1854,7 +1886,9 @@
       + '<div class="mn-time-rows"><div><div class="mn-k">चंद्रोदय समय</div><div class="mn-v">' + pchMoonTimeOn(riseJD, ymd, tz) + '</div></div>'
       + '<div><div class="mn-k">चंद्रास्त</div><div class="mn-v">' + pchMoonTimeOn(setJD, ymd, tz) + '</div></div></div></div>'
       + '<div class="mn-card mn-dir">' + pchMoonCompassSVG(az) + '<div class="mn-dir-main">' + moonFromEastHi(az) + '</div><div class="mn-dir-sub">उत्तर से ' + Math.round(az) + '°</div></div></div>';
-    // horizon
+    // chance of seeing it
+    h += pchMoonChanceHTML(st, g.k, nowD, today);
+    // horizon (after the chance card and its haze / rain cards)
     if (v && v.pl) {
       const shift = v.azVis !== null ? v.azVis - v.azRise : moonAltAz(riseJD + 30 / 1440, PCH.lat, PCH.lon).az - v.azRise;
       const hilly = v.hill.ang >= 0.3 && (v.delayMin || 0) > 2;
@@ -1866,8 +1900,6 @@
                  : '<div class="mn-stats mn-stats--one"><div><b>क्षितिज साफ़</b><span>इस दिशा में कोई ऊँची पहाड़ी नहीं</span></div></div>')
         + '</div>';
     }
-    // chance of seeing it
-    h += pchMoonChanceHTML(st, g.k, nowD, today);
     h += '<div id="moon-strip-wrap">' + (box.querySelector('#moon-strip-wrap') ? box.querySelector('#moon-strip-wrap').innerHTML : '') + '</div>';
     spSetHTML(box, h);
   }
@@ -9522,8 +9554,8 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v4.0.7';
-var SP_APP_RELEASE_DATE = '16 December 2026';
+var SP_APP_VERSION = 'v4.0.8';
+var SP_APP_RELEASE_DATE = '17 December 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
 /* ── Page footers: one definition for the ten .about-footer blocks in index.html ──
