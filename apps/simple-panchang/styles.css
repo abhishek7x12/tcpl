@@ -375,9 +375,9 @@ body::after { display: none; }
 }
 .pch-value { font-size: 15px; font-weight: 600; }
 .pch-sunmoon-tiles { gap: 8px; }
-.pch-sunmoon-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 6px 14px; }
-.pch-sunmoon-label { font-size: 12px; }
-.pch-sunmoon-time { font-size: 14px; font-weight: 600; }
+.pch-sunmoon-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 8px; }
+.pch-sunmoon-label { font-size: 12px; line-height: 1.3; }
+.pch-sunmoon-time { font-size: 14px; font-weight: 600; line-height: 1.3; }
 .pch-chogh-row { padding: 7px 0; }
 /* Choghadiya cards: less space before the first row and after the last row (left/right unchanged) */
 .about-card:has(> #pch-choghadiya-list), #chogh-full-prev, #chogh-full-day, #chogh-full-night { padding-top: 4px; padding-bottom: 4px; }
@@ -1819,7 +1819,7 @@ body.dark-mode #gps-consent-note.is-error { color: #F2928F; }
 /* Sun-Moon card: three tiles — सूर्योदय, सूर्यास्त, चंद्र दर्शन (Moon-phase emoji, pchPaintMoonTile) */
 .pch-sunmoon-tiles { grid-template-columns: repeat(3, 1fr); }
 /* the Moon-phase emoji picture (Noto, bundled): the same size as the ☀️ emoji next to it (26px font → ~28px glyph) */
-.pch-moon-emoji { display: inline-block; width: 28px; height: 28px; vertical-align: top; margin-top: -1px; }
+.pch-moon-emoji { display: block; width: 24px; height: 24px; }
 .pch-moon-emoji svg { display: block; width: 100%; height: 100%; }
 /* Light mode = daytime sky: the Moon's dark part can't be seen, so its two dark colours of the Noto picture are made
    transparent and the tile shows through — only the lit part stays (at अमावस्या the tile shows no Moon). Dark mode unchanged. */
@@ -1827,11 +1827,11 @@ body:not(.dark-mode) .pch-moon-emoji [fill="#22404c"], body:not(.dark-mode) .pch
 /* Real Moon picture of the running Chandra hora (pchMoonCopySVG). Unlit part of the moon: one fixed near-black for every theme (Amavasya = dark disc in light and dark mode alike).
    60 %: the surface stays visible under the shadow, like earthshine. A thin neutral rim keeps the disc readable on the
    dark card when the moon is fully dark. */
-.pch-moon-shadow { fill: #0B0C16; fill-opacity: .6; stroke: #0B0C16; stroke-opacity: .6; stroke-width: .02; }
-.pch-moon-rim { fill: none; stroke: rgba(140,140,160,.35); stroke-width: .04; }
+.pch-moon-shadow { fill: #0B0C16; fill-opacity: .6; stroke: none; }   /* no stroke: the terminator is blurred (panchang.js PCH_MOON_SOFT) */
+.pch-moon-rim { display: none; }   /* no outline around the Moon photo */
 /* Soft yellow glow behind the lit side only (the moon itself keeps its own colour): the lit shape, slightly larger than
    the disc and blurred (pchPaintMoon / PCH_MOON_GLOW). Light mode: soft glow A; dark mode: the stronger, wider glow B. */
-.pch-moon-glow { fill: #FFC94D; }
+.pch-moon-glow { fill: #E4E1FF; }   /* white glow (matches the चंद्र दर्शन halo), not yellow */
 .pch-moon-glow--a { fill-opacity: .65; }
 .pch-moon-glow--b { display: none; fill-opacity: .95; }
 body.dark-mode .pch-moon-glow--a { display: none; }
@@ -2667,16 +2667,23 @@ html.lite .eld-live-dot, html.lite .eld-now::after { animation: none !important;
    Home: sunrise / sunset icons as SVG, the Moon tile is a dark button that opens the चंद्र दर्शन page.
    Page: always a night-sky look (light and dark mode alike); its own colour tokens are set on #page-moon so the
    shared parts on it (date switcher, footer, page slide) follow. */
-.pch-sunmoon-icon--svg { width: 30px; height: 30px; font-size: 0; }
+/* All three tiles share one layout: icon box 32×32 → 10px → label (12px) → 2px → time (14px / 600), content from the top */
+.pch-sunmoon-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+.pch-sunmoon-tile .pch-sunmoon-icon { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  margin: 0 0 10px; font-size: 0; line-height: 0; }
+.pch-sunmoon-tile .pch-sunmoon-label { margin-bottom: 2px; }
 .pch-sunmoon-icon--svg svg { display: block; width: 100%; height: 100%; }
-.pch-sunmoon-tile--moon { position: relative; display: block; width: 100%; font: inherit; color: #FFFFFF; cursor: pointer;
-  background: linear-gradient(160deg, #1D1C50, #36318C); border-color: transparent;
-  box-shadow: 0 1px 2px rgba(21,22,43,.08), 0 14px 26px -14px rgba(34,30,100,.55) !important; }
-.pch-sunmoon-tile--moon .pch-sunmoon-label { color: #D9D7FF; }
-.pch-sunmoon-tile--moon .pch-sunmoon-time { color: #FFFFFF; font-weight: 700; }
-.pch-sunmoon-tile--moon .pch-moon-emoji { filter: drop-shadow(0 0 7px rgba(230,226,255,.55)); }
-.pch-sunmoon-chev { position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; color: rgba(255,255,255,.7); }
-body.dark-mode .pch-sunmoon-tile--moon { background: linear-gradient(160deg, #26235F, #3F3C9A); }
+/* Moon tile = the same card as the sun tiles (surface, border, shadow, text colours); only the chevron says it can be tapped */
+.pch-sunmoon-tile--moon { width: 100%; margin: 0; font: inherit; color: var(--ink); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, transform .15s ease; }
+.pch-sunmoon-tile--moon:hover { border-color: color-mix(in srgb, var(--indigo) 40%, transparent); }
+.pch-sunmoon-tile--moon:active { transform: scale(.98); }
+.pch-sunmoon-tile--moon:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+/* Moon disc 24px in the 32px box ≈ the sun's disc-and-rays size. Light mode: a thin gold rim (the sun icons' stroke colour)
+   so the lit part reads on the white card while its dark part stays transparent */
+body:not(.dark-mode) .pch-sunmoon-tile--moon .pch-moon-emoji { filter: drop-shadow(0 0 .6px #C79A45) drop-shadow(0 0 .6px #C79A45); }
+.pch-sunmoon-chev { position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; color: var(--ink-soft); opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .pch-sunmoon-tile--moon { transition: none; } }
 
 #page-moon { --bg: #12123A; --ink: #F4F3FC; --ink-soft: rgba(236,234,250,.74); --border: rgba(255,255,255,.12); --surface: rgba(255,255,255,.07);
   --indigo: #C9C7FF; --indigo-pale: rgba(201,199,255,.12); color: var(--ink);
@@ -2695,10 +2702,11 @@ body.dark-mode .pch-sunmoon-tile--moon { background: linear-gradient(160deg, #26
 #page-moon .mn-date-place { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-soft); margin-top: 1px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #page-moon .about-footer { color: var(--ink-soft); }
 
-.mn-card { position: relative; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 18px; margin-top: 14px; }
-.mn-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+/* One card system for the page: same surface, border, radius and inner padding (16px top/bottom, 14px sides) on every card,
+   and 14px between cards both down the page and side by side */
+.mn-card { position: relative; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); border-radius: 22px; padding: 16px 14px; margin-top: 14px; }
+.mn-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
 .mn-two > .mn-card { margin-top: 0; }
-.mn-two--factors { margin-top: 26px; }
 .mn-h2 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 600; color: #FFFFFF; line-height: 1.3; }
 .mn-sub { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
 .mn-fest { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 10px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4;
@@ -2711,12 +2719,14 @@ body.dark-mode .pch-sunmoon-tile--moon { background: linear-gradient(160deg, #26
 .mn-hero-halo::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(220,216,255,.30) 0%, rgba(220,216,255,.08) 45%, rgba(220,216,255,0) 70%); }
 .mn-hero-moon { position: relative; display: block; width: 193px; height: 193px; margin: 0 auto; overflow: visible; }
-.mn-hero-moon .pch-moon-glow { display: none; }   /* the page uses the soft round halo of the mockup instead */
-.mn-hero-moon .pch-moon-shadow { fill: #08081A; fill-opacity: .82; stroke: #08081A; stroke-opacity: .82; }
+/* the page uses the soft round white halo of the mockup instead; the dark-mode selector is needed too, because
+   body.dark-mode .pch-moon-glow--b (display: inline) is stronger than .mn-hero-moon .pch-moon-glow alone */
+.mn-hero-moon .pch-moon-glow, body.dark-mode .mn-hero-moon .pch-moon-glow { display: none; }
+.mn-hero-moon .pch-moon-shadow { fill: #08081A; fill-opacity: .82; stroke: none; }
 .mn-hero-cap { margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
 .mn-empty { font-size: 14px; line-height: 1.6; color: var(--ink-soft); text-align: center; }
 
-.mn-time { padding: 16px 14px; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
+
 .mn-label { font-size: 12.5px; font-weight: 600; color: #C9C7FF; line-height: 1.4; }
 .mn-big { display: flex; align-items: baseline; gap: 4px; margin-top: 6px; font-family: 'Fraunces', serif; font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: #FFFFFF; }
 .mn-big span { font-size: 16px; font-weight: 600; letter-spacing: 0; }
@@ -2728,7 +2738,7 @@ body.dark-mode .pch-sunmoon-tile--moon { background: linear-gradient(160deg, #26
 .mn-k { font-size: 11.5px; color: var(--ink-soft); }
 .mn-v { font-size: 15px; font-weight: 600; margin-top: 2px; color: #FFFFFF; }
 .mn-kal { font-size: 11px; font-weight: 500; color: var(--ink-soft); }
-.mn-dir { padding: 14px 10px; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mn-dir { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .mn-compass { display: block; width: 134px; max-width: 100%; height: auto; }
 .mn-cp-e { fill: #F7D99A; font-family: 'Hind', sans-serif; font-size: 11px; font-weight: 700; }
 .mn-cp-t { fill: rgba(236,234,250,.85); font-family: 'Hind', sans-serif; font-size: 10px; }
@@ -2763,7 +2773,7 @@ body.dark-mode .pch-sunmoon-tile--moon { background: linear-gradient(160deg, #26
 .mn-g-l { fill: rgba(236,234,250,.75); font-family: 'Hind', sans-serif; font-size: 11px; }
 .mn-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.5; color: rgba(244,243,252,.88); }
 
-.mn-factor { padding: 14px 12px; background: rgba(255,255,255,.07); border-radius: 18px; }
+
 .mn-factor-top { display: flex; align-items: center; justify-content: space-between; }
 .mn-badge { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
 .mn-factor-name { font-size: 14px; font-weight: 600; margin-top: 10px; color: #FFFFFF; }
