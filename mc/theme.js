@@ -1,0 +1,1 @@
+window.MC={};try{'"dark"'===localStorage.getItem("mycal_theme")&&document.documentElement.classList.add("dark")}catch(t){}
